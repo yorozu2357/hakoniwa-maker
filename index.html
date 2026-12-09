@@ -1,0 +1,374 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>箱庭メーカー</title>
+<style>
+:root {
+  --bg: #f5f2ed;
+  --panel: #fffefa;
+  --ink: #39352f;
+  --muted: #827b70;
+  --accent: #857568;
+  --line: #e5ded4;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Yu Gothic", "Meiryo", sans-serif;
+  line-height: 1.7;
+}
+header {
+  text-align: center;
+  padding: 42px 16px 28px;
+}
+header h1 {
+  font-family: Georgia, serif;
+  font-size: 32px;
+  letter-spacing: .12em;
+  margin: 0;
+}
+header p { color: var(--muted); font-size: 13px; }
+main {
+  max-width: 760px;
+  margin: auto;
+  padding: 0 16px 60px;
+}
+section {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 16px;
+}
+h2 {
+  font-size: 16px;
+  margin: 0 0 16px;
+}
+h2 span {
+  color: var(--accent);
+  font-family: Georgia, serif;
+  margin-right: 8px;
+}
+label { font-size: 13px; font-weight: bold; }
+textarea, input[type="text"], select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 11px;
+  margin-top: 7px;
+  font: inherit;
+  font-size: 14px;
+  background: white;
+  color: var(--ink);
+}
+textarea { min-height: 120px; resize: vertical; }
+.field { margin-bottom: 17px; }
+.hint { font-size: 12px; color: var(--muted); margin-top: 5px; }
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 15px;
+}
+.tag input { display: none; }
+.tag span {
+  display: block;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 5px 12px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.tag input:checked + span {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+.character {
+  border: 1px solid var(--line);
+  padding: 15px;
+  border-radius: 9px;
+  margin-bottom: 12px;
+}
+.character h3 { font-size: 14px; margin: 0 0 12px; }
+button {
+  border: 0;
+  border-radius: 7px;
+  padding: 11px 17px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+.primary { background: var(--accent); color: white; }
+.secondary { background: #eee9e1; color: var(--ink); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; }
+#output {
+  min-height: 260px;
+  background: #f8f6f1;
+  white-space: pre-wrap;
+}
+footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px; }
+@media(max-width:480px) {
+  section { padding: 16px; }
+  header h1 { font-size: 26px; }
+}
+</style>
+</head>
+<body>
+<header>
+  <h1>箱庭メーカー</h1>
+  <p>CHARACTER WORLD VISUALIZER</p>
+  <p>キャラクターの設定から、小さな世界を設計する。</p>
+</header>
+
+<main>
+<section>
+  <h2><span>01</span> キャラクター人数</h2>
+  <label for="count">生成対象の人数</label>
+  <select id="count">
+    <option value="1">1人</option>
+    <option value="2">2人</option>
+    <option value="3">3人</option>
+    <option value="4">4人</option>
+  </select>
+</section>
+
+<section>
+  <h2><span>02</span> キャラクター設定</h2>
+  <div id="characters"></div>
+</section>
+
+<section>
+  <h2><span>03</span> 世界観設定</h2>
+  <label>世界観タグ（複数選択可）</label>
+  <div class="tags" id="worldTags">
+    <label class="tag"><input type="checkbox" value="現代"><span>現代</span></label>
+    <label class="tag"><input type="checkbox" value="近代"><span>近代</span></label>
+    <label class="tag"><input type="checkbox" value="古代"><span>古代</span></label>
+    <label class="tag"><input type="checkbox" value="中世"><span>中世</span></label>
+    <label class="tag"><input type="checkbox" value="ファンタジー"><span>ファンタジー</span></label>
+    <label class="tag"><input type="checkbox" value="SF"><span>SF</span></label>
+    <label class="tag"><input type="checkbox" value="サイバーパンク"><span>サイバーパンク</span></label>
+    <label class="tag"><input type="checkbox" value="ポストアポカリプス"><span>ポストアポカリプス</span></label>
+    <label class="tag"><input type="checkbox" value="和風"><span>和風</span></label>
+    <label class="tag"><input type="checkbox" value="ヨーロッパ風"><span>ヨーロッパ風</span></label>
+  </div>
+  <label for="world">自由入力・補足設定</label>
+  <textarea id="world" placeholder="地域、文明水準、文化、技術、魔法体系など"></textarea>
+</section>
+
+<section>
+  <h2><span>04</span> 作りたいもの</h2>
+  <label>用途タグ（複数選択可）</label>
+  <div class="tags" id="purposeTags">
+    <label class="tag"><input type="checkbox" value="自宅"><span>自宅</span></label>
+    <label class="tag"><input type="checkbox" value="職場"><span>職場</span></label>
+    <label class="tag"><input type="checkbox" value="店舗"><span>店舗</span></label>
+    <label class="tag"><input type="checkbox" value="教室"><span>教室</span></label>
+    <label class="tag"><input type="checkbox" value="研究室"><span>研究室</span></label>
+    <label class="tag"><input type="checkbox" value="秘密基地"><span>秘密基地</span></label>
+    <label class="tag"><input type="checkbox" value="交流拠点"><span>交流拠点</span></label>
+  </div>
+  <label for="purpose">具体的な指定</label>
+  <textarea id="purpose" placeholder="例：キャラクターAが営む薬屋、キャラクターBの自宅など"></textarea>
+</section>
+
+<section>
+  <h2><span>05</span> 表示形式</h2>
+  <div class="tags">
+    <label class="tag"><input type="radio" name="environment" value="建物内部のみ" checked><span>内部のみ</span></label>
+    <label class="tag"><input type="radio" name="environment" value="建物内部＋周辺環境"><span>内部＋周辺環境</span></label>
+  </div>
+</section>
+
+<section>
+  <h2><span>06</span> プロンプト出力</h2>
+  <button class="primary" id="generate">プロンプトを生成する</button>
+  <div class="field" style="margin-top:16px">
+    <textarea id="output" placeholder="生成したプロンプトがここに表示されるよ。" readonly></textarea>
+  </div>
+  <div class="actions">
+    <button class="primary" id="copy">コピー</button>
+    <button class="secondary" id="download">JSON保存</button>
+    <button class="secondary" id="restore">JSON読み込み</button>
+    <input type="file" id="jsonFile" accept=".json,application/json" hidden>
+  </div>
+  <p class="hint" id="message">入力内容は外部サーバーに送信されないよ。</p>
+</section>
+</main>
+
+<footer>HAKONIWA MAKER</footer>
+
+<script>
+const count = document.getElementById("count");
+const characters = document.getElementById("characters");
+
+function renderCharacters(data = []) {
+  const n = Number(count.value);
+  characters.innerHTML = "";
+  for (let i = 0; i < n; i++) {
+    const d = data[i] || {};
+    const box = document.createElement("div");
+    box.className = "character";
+    box.innerHTML = `
+      <h3>キャラクター ${String.fromCharCode(65+i)}</h3>
+      <div class="field">
+        <label>名前・識別名</label>
+        <input type="text" class="charName" placeholder="キャラクター${String.fromCharCode(65+i)}" value="${escapeAttr(d.name || "")}">
+      </div>
+      <div class="field">
+        <label>キャラクター設定</label>
+        <textarea class="charProfile" placeholder="プロフィール、性格、職業、趣味、身体的特徴、生活習慣、経済状況など">${escapeHtml(d.profile || "")}</textarea>
+      </div>`;
+    characters.appendChild(box);
+  }
+}
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  })[c]);
+}
+function escapeAttr(s) { return escapeHtml(s); }
+count.addEventListener("change", () => renderCharacters());
+
+function checkedValues(id) {
+  return [...document.querySelectorAll(`#${id} input:checked`)].map(x => x.value);
+}
+function getData() {
+  return {
+    count: Number(count.value),
+    characters: [...characters.querySelectorAll(".character")].map(box => ({
+      name: box.querySelector(".charName").value,
+      profile: box.querySelector(".charProfile").value
+    })),
+    worldTags: checkedValues("worldTags"),
+    world: document.getElementById("world").value,
+    purposeTags: checkedValues("purposeTags"),
+    purpose: document.getElementById("purpose").value,
+    environment: document.querySelector('input[name="environment"]:checked').value
+  };
+}
+function makePrompt(d) {
+  const people = d.characters.map((c,i) =>
+    `【キャラクター${String.fromCharCode(65+i)}：${c.name || "名称未設定"}】\n${c.profile || "設定なし"}`
+  ).join("\n\n");
+
+  return `# キャラクター関連空間・立体箱庭生成プロンプト
+
+入力されたキャラクター設定と世界観設定を分析し、指定された用途に適した空間を立体的なミニチュア箱庭として視覚化する。
+
+## 基本コンセプト
+アイソメトリックまたは立体ジオラマ形式の建築模型。
+建物、家具、設備、生活用品、必要に応じて周辺環境を立体的に構成する。
+斜め上方から空間全体を見渡せる構図とする。内部を描く場合は壁や屋根の一部を取り除いたカットアウェイ構造とする。
+
+## キャラクター設定の分析
+${people}
+
+キャラクターの性格、職業、趣味、経済状況、生活習慣、身体的特徴、関係性などを分析し、空間の構造、設備、家具、物品、使い方に反映する。
+設定にない部分は合理的な範囲で補完する。根拠のない豪華な設備や装飾を追加しない。
+
+## 世界観設定
+タグ：${d.worldTags.join("、") || "指定なし"}
+補足：${d.world || "指定なし"}
+
+時代背景、文明水準、建築様式、素材、文化、技術体系に整合する空間を設計する。
+現代日本風の設備を無条件に配置しない。ファンタジーやSFの場合も、設定に沿って合理的に構成する。
+
+## 今回作成するもの
+用途：${d.purposeTags.join("、") || "指定なし"}
+具体的な指定：${d.purpose || "キャラクター設定から適切に判断する"}
+
+指定された用途を最優先し、必要な建築構造、家具、設備、動線、装飾を設計する。
+用途に不要な設備を機械的に追加しない。
+
+## 描写範囲
+${d.environment}
+
+## キャラクターの配置
+${d.count}人の対象キャラクターを、2〜3頭身程度のSDキャラクターとして箱庭の内部に配置する。
+添付された参考画像をもとに、髪型、髪色、目の色、体格、種族的特徴、服装などの識別要素を維持する。
+キャラクターは箱庭の縮尺に合わせたミニチュアフィギュアとし、自然な日常動作をしている様子を描く。
+
+${d.count > 1 ? "各キャラクターの個性と関係性を反映し、個人領域と共有領域を適切に設計する。全員が同じ空間に自然に存在するよう配置する。" : "対象キャラクター本人のみを住人として配置する。"}
+
+## 描画スタイル
+キャラクターと背景の描画密度、デフォルメの度合いを統一する。
+背景も写実的な建築パースではなく、同じ世界に存在するミニチュア模型として表現する。
+家具や設備は用途と形状が分かる程度に簡略化し、小物や装飾を増やしすぎない。
+縮尺を統一し、建築構造と空間の使い方が直感的に理解できるようにする。
+
+## 品質・禁止事項
+空間全体を一枚の画像に収める。
+建築構造、家具の配置、動線に矛盾を生じさせない。
+キャラクターを空間外の立ち絵にしない。
+過剰な装飾、複雑なテクスチャ、意味のない細部を避ける。
+文字、タイトル、説明文、ロゴ、透かし、寸法表記、UIを追加しない。
+
+## 最終出力
+キャラクターの個性と世界観が自然に反映された、完成度の高い立体箱庭のビジュアルを一枚生成する。
+建築模型としての分かりやすさと、ミニチュアジオラマとしての魅力を両立させる。`;
+}
+
+document.getElementById("generate").addEventListener("click", () => {
+  document.getElementById("output").value = makePrompt(getData());
+  document.getElementById("message").textContent = "プロンプトを生成したよ。";
+});
+document.getElementById("copy").addEventListener("click", async () => {
+  const out = document.getElementById("output");
+  if (!out.value) return alert("先にプロンプトを生成してね。");
+  try {
+    await navigator.clipboard.writeText(out.value);
+  } catch {
+    out.select();
+    document.execCommand("copy");
+  }
+  document.getElementById("message").textContent = "コピーしたよ！";
+});
+document.getElementById("download").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(getData(), null, 2)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "hakoniwa-backup.json";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+document.getElementById("restore").addEventListener("click", () => {
+  document.getElementById("jsonFile").click();
+});
+document.getElementById("jsonFile").addEventListener("change", async e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  try {
+    const d = JSON.parse(await file.text());
+    count.value = Math.min(4, Math.max(1, Number(d.count) || 1));
+    renderCharacters(d.characters || []);
+    (d.worldTags || []).forEach(v => {
+      const el = [...document.querySelectorAll("#worldTags input")].find(x => x.value === v);
+      if (el) el.checked = true;
+    });
+    document.getElementById("world").value = d.world || "";
+    (d.purposeTags || []).forEach(v => {
+      const el = [...document.querySelectorAll("#purposeTags input")].find(x => x.value === v);
+      if (el) el.checked = true;
+    });
+    document.getElementById("purpose").value = d.purpose || "";
+    const radio = document.querySelector(`input[name="environment"][value="${d.environment}"]`);
+    if (radio) radio.checked = true;
+    document.getElementById("output").value = "";
+    document.getElementById("message").textContent = "JSONを読み込んだよ！";
+  } catch {
+    alert("JSONファイルを読み込めなかったよ。");
+  }
+  e.target.value = "";
+});
+renderCharacters();
+</script>
+</body>
+</html>
