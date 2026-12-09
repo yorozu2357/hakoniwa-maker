@@ -96,6 +96,13 @@ textarea { min-height: 120px; resize: vertical; }
   margin-bottom: 12px;
 }
 .character h3 { font-size: 14px; margin: 0 0 12px; }
+details.advanced-settings { border: 1px solid var(--line); border-radius: 9px; padding: 13px 15px; margin-top: 8px; background: #fcfaf6; }
+details.advanced-settings summary { cursor: pointer; font-size: 14px; font-weight: bold; }
+.advanced-inner { padding-top: 15px; }
+.toggle-line { display: flex; align-items: center; gap: 9px; margin: 8px 0 4px; }
+.toggle-line input { width: 17px; height: 17px; accent-color: var(--accent); }
+.toggle-line label { font-size: 13px; }
+.tag input:focus-visible + span, button:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 button {
   border: 0;
   border-radius: 7px;
@@ -123,6 +130,7 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
 <header>
   <h1>箱庭メーカー</h1>
   <p>CHARACTER WORLD VISUALIZER</p>
+  <p>ver.1.21</p>
   <p>キャラクターの設定から、小さな世界を設計する。</p>
 </header>
 
@@ -194,6 +202,38 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
     <select id="scope"></select>
     <p class="hint" id="scopeHint"></p>
   </div>
+  <div class="field" id="mobField" hidden>
+    <div class="toggle-line">
+      <input type="checkbox" id="includeMobs">
+      <label for="includeMobs">モブキャラクターを配置する</label>
+    </div>
+    <p class="hint">スタッフ、来客、通行人、周辺住民などを必要に応じて配置する。</p>
+  </div>
+  <details class="advanced-settings" id="advancedSettings" hidden>
+    <summary>規模・部屋構成などの詳細設定（任意）</summary>
+    <div class="advanced-inner">
+      <div class="field">
+        <label for="scaleSetting">規模・形態</label>
+        <select id="scaleSetting"></select>
+        <p class="hint" id="scaleHint">おまかせの場合、キャラクター設定や用途から適切な規模を推定する。</p>
+      </div>
+      <div class="field" id="areasField">
+        <label>描写する部屋・区画（複数選択可）</label>
+        <div class="tags" id="areaTags"></div>
+        <p class="hint" id="areaHint">未選択の場合は、規模・用途・キャラクター設定から描写範囲を判断する。規模は住居・施設全体の設定、部屋・区画は今回画像に描く範囲を指定する。</p>
+      </div>
+      <div class="field">
+        <label for="livingLevel">経済・居住水準</label>
+        <select id="livingLevel">
+          <option value="auto">おまかせ（キャラクター設定から判断）</option>
+          <option value="minimum">最低限・質素</option>
+          <option value="ordinary">一般的・標準的</option>
+          <option value="comfortable">余裕あり・快適</option>
+          <option value="wealthy">裕福・高水準</option>
+        </select>
+      </div>
+    </div>
+  </details>
 </section>
 
     <section>
@@ -205,10 +245,10 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
     <option value="standard" selected>標準</option>
     <option value="detailed">詳細</option>
   </select>
-  <p style="font-size:0.85em; color:#827b70;">
-    簡潔：空間の構成と主要な家具・設備を中心に描写<br>
-    標準：家具、設備、装飾、生活感まで描写<br>
-    詳細：素材、質感、照明、小物、細部の配置まで描写
+  <p class="hint">
+    簡潔：間取り、主要家具、基本設備、動線。小物や装飾は大幅に省略。<br>
+    標準：家具の配置、収納、生活用品、素材、照明。<br>
+    詳細：収納内部、設備の構造、生活痕跡、素材の細部、家具同士の位置関係。
   </p>
     </div>
 </section>
@@ -243,13 +283,23 @@ const categoryConfig = {
     hint: "住居の種類や生活スタイルに合うものを選択。",
     tags: ["自宅", "一人暮らしの住居", "共同住宅", "家族の住居", "別荘・山小屋", "寮・宿舎", "特殊な住居"],
     scopes: [["interior", "建物内部を中心に描写"], ["whole", "建物全体と周辺環境を描写"]],
-    scopeHint: "間取りや家具を見せたい場合は「建物内部」、外観や庭も必要なら「建物全体」を選ぶ。"
+    scopeHint: "間取りや家具を見せたい場合は「建物内部」、外観や庭も必要なら「建物全体」を選ぶ。",
+    scaleLabel: "住居規模・形態",
+    scales: [["auto","おまかせ（キャラクター設定から判断）"],["studio","ワンルーム"],["1k","1K"],["1dk","1DK"],["1ldk","1LDK"],["2dk","2DK"],["2ldk","2LDK"],["3ldk","3LDK"],["house","戸建て"],["custom","その他・自由指定（具体的な指定欄を使用）"]],
+    areas: ["住居全体", "寝室", "リビング", "キッチン", "浴室", "トイレ", "玄関", "書斎", "趣味部屋", "作業部屋", "収納・納戸", "洗面・洗濯スペース"],
+    areaHint: "未選択なら自動判定。『住居全体』は他の部屋タグと同時選択できない。",
+    levelLabel: "経済・居住水準"
   },
   facility: {
     hint: "施設の機能や業態に合うものを選択。",
     tags: ["職場", "店舗", "飲食店", "教室", "研究室", "医療・施術施設", "工房・作業場", "公共施設", "交流拠点", "秘密基地", "その他の施設"],
     scopes: [["interior", "施設内部を中心に描写"], ["whole", "建物全体と周辺環境を描写"]],
-    scopeHint: "店内・作業場の構成が主題なら「内部」、建物外観や入口周辺も必要なら「建物全体」。"
+    scopeHint: "店内・作業場の構成が主題なら「内部」、建物外観や入口周辺も必要なら「建物全体」。",
+    scaleLabel: "施設規模・形態",
+    scales: [["auto","おまかせ（用途・設定から判断）"],["small","小規模・個人運営"],["medium","中規模"],["large","大規模"],["building","独立した建物・複合施設"],["custom","その他・自由指定（具体的な指定欄を使用）"]],
+    areas: ["施設全体", "接客スペース", "売場・展示スペース", "オフィス", "研究室", "作業室・工房", "厨房", "診察・施術室", "教室", "バックヤード", "倉庫", "休憩室", "更衣室", "トイレ"],
+    areaHint: "未選択なら自動判定。『施設全体』は他の区画タグと同時選択できない。",
+    levelLabel: "設備・内装水準"
   },
   outdoor: {
     hint: "街や屋外の場所・景観に合うものを選択。",
@@ -263,6 +313,10 @@ const categoryConfig = {
     scopes: [["local", "場所全体と周辺環境を描写"], ["wide", "地形・環境の広がりまで描写"]],
     scopeHint: "地形・植生・地質・水域・気象など、環境そのものを主題にする。"
   }
+};
+const areaTagSets = {
+  residential: ["住居全体", "寝室", "リビング", "キッチン", "浴室", "トイレ", "玄関", "書斎", "趣味部屋", "作業部屋", "収納・納戸", "洗面・洗濯スペース"],
+  facility: ["施設全体", "接客スペース", "売場・展示スペース", "オフィス", "研究室", "作業室・工房", "厨房", "診察・施術室", "教室", "バックヤード", "倉庫", "休憩室", "更衣室", "トイレ"]
 };
 
 function escapeHtml(value) {
@@ -300,7 +354,31 @@ function renderCharacters(data = []) {
 function updateCountNote() {
   document.getElementById("countNote").style.display = Number(count.value) >= 7 ? "block" : "none";
 }
-function renderCategory(category, selectedTags = []) {
+function renderAreaTags(category, selected = []) {
+  const container = document.getElementById("areaTags");
+  container.innerHTML = "";
+  const wholeTag = category === "residential" ? "住居全体" : "施設全体";
+  if (selected.includes(wholeTag)) selected = [wholeTag];
+  (areaTagSets[category] || []).forEach(tagText => {
+    const label = document.createElement("label"); label.className = "tag";
+    const input = document.createElement("input"); input.type = "checkbox"; input.value = tagText;
+    input.checked = selected.includes(tagText);
+    const span = document.createElement("span"); span.textContent = tagText;
+    label.append(input, span); container.appendChild(label);
+  });
+  container.querySelectorAll('input[type="checkbox"]').forEach(input => {
+    input.addEventListener("change", () => {
+      const wholeTag = category === "residential" ? "住居全体" : "施設全体";
+      if (input.value === wholeTag && input.checked) {
+        container.querySelectorAll('input[type="checkbox"]').forEach(other => { if (other !== input) other.checked = false; });
+      } else if (input.checked) {
+        const whole = [...container.querySelectorAll('input[type="checkbox"]')].find(x => x.value === wholeTag);
+        if (whole) whole.checked = false;
+      }
+    });
+  });
+}
+function renderCategory(category, selectedTags = [], settings = {}) {
   const config = categoryConfig[category] || categoryConfig.residential;
   purposeTags.innerHTML = "";
   config.tags.forEach(tagText => {
@@ -317,7 +395,27 @@ function renderCategory(category, selectedTags = []) {
     scopeSelect.appendChild(option);
   });
   document.getElementById("scopeHint").textContent = config.scopeHint;
+  const advanced = document.getElementById("advancedSettings");
+  const isAdvanced = category === "residential" || category === "facility";
+  advanced.hidden = !isAdvanced;
+  document.getElementById("mobField").hidden = !["facility", "outdoor", "special"].includes(category);
+  if (!document.getElementById("mobField").hidden && settings.includeMobs !== undefined) document.getElementById("includeMobs").checked = !!settings.includeMobs;
+  else if (document.getElementById("mobField").hidden) document.getElementById("includeMobs").checked = false;
+  if (isAdvanced) {
+    document.getElementById("scaleSetting").innerHTML = "";
+    config.scales.forEach(([value, label]) => {
+      const option = document.createElement("option"); option.value = value; option.textContent = label;
+      document.getElementById("scaleSetting").appendChild(option);
+    });
+    document.querySelector('label[for="scaleSetting"]').textContent = config.scaleLabel;
+    document.querySelector('label[for="livingLevel"]').textContent = config.levelLabel;
+    document.getElementById("areaHint").textContent = config.areaHint;
+    renderAreaTags(category, settings.areas || []);
+    document.getElementById("scaleSetting").value = config.scales.some(x => x[0] === settings.scale) ? settings.scale : "auto";
+    document.getElementById("livingLevel").value = ["auto","minimum","ordinary","comfortable","wealthy"].includes(settings.livingLevel) ? settings.livingLevel : "auto";
+  }
 }
+
 count.addEventListener("change", () => { renderCharacters(); updateCountNote(); });
 categorySelect.addEventListener("change", () => renderCategory(categorySelect.value));
 
@@ -325,6 +423,7 @@ function checkedValues(container) {
   return [...document.querySelectorAll(`#${container} input:checked`)].map(x => x.value);
 }
 function getData() {
+  const category = categorySelect.value;
   return {
     count: Number(count.value),
     characters: [...characters.querySelectorAll(".character")].map(box => ({
@@ -333,25 +432,32 @@ function getData() {
     })),
     worldTags: checkedValues("worldTags"),
     world: document.getElementById("world").value,
-    spaceCategory: categorySelect.value,
+    spaceCategory: category,
     purposeTags: checkedValues("purposeTags"),
     purpose: document.getElementById("purpose").value,
     scope: scopeSelect.value,
-    detailLevel: document.getElementById("detailLevel").value
+    detailLevel: document.getElementById("detailLevel").value,
+    includeMobs: ["facility","outdoor","special"].includes(category) && document.getElementById("includeMobs").checked,
+    advanced: ["residential","facility"].includes(category) ? {
+      scale: document.getElementById("scaleSetting").value,
+      areas: checkedValues("areaTags"),
+      livingLevel: document.getElementById("livingLevel").value
+    } : null
   };
 }
+
 function makePrompt(d) {
   const people = d.characters.map((c, i) => `【キャラクター${String.fromCharCode(65+i)}：${c.name || "名称未設定"}】\n${c.profile || "設定なし"}`).join("\n\n");
   const detailInstruction = {
-    simple: "空間の全体構造、用途、主要な設備・家具・地形要素を優先する。描写対象を必要最小限に絞り、細かな装飾や小物は省略する。",
-    standard: "空間の構造に加え、用途に必要な家具・設備・収納・植栽・生活用品などを適度な密度で描写する。主要な要素の位置関係と使われ方が分かるようにする。",
-    detailed: "空間を構成する各要素について、素材、質感、色、形状、寸法感、配置、隣接関係まで具体的に描写する。照明や光源、収納、小物、床・壁・天井または地面・地形・植生の細部も描き分け、用途ごとの区画と動線を明確にする。"
-  }[d.detailLevel];
+    simple: "間取り・地形などの全体構造、主要家具、基本設備、主要な動線を優先する。描写要素を必要最小限に絞り、小物、装飾品、細かな生活用品、複雑な模様は大幅に省略する。",
+    standard: "全体構造に加え、家具の配置、主要な収納、用途に必要な生活用品・備品、素材や照明を適度に描写する。空間の使い方と各要素の位置関係が分かる程度にまとめ、細かな小物や装飾を過剰に増やさない。",
+    detailed: "標準の描写内容を保ったうえで、収納内部、設備の構造や部品、素材の細かな質感、家具同士の距離・隣接関係、照明の配置と光の当たり方、日常的に使われた痕跡まで具体的に描写する。細部は用途と設定に根拠のあるものに限る。"
+  }[d.detailLevel] || "全体構造と主要設備を描写する。";
   const categoryInstruction = {
     residential: "居住空間として設計する。間取り、生活動線、家具、収納、私物、生活痕跡を重視し、居住者の生活様式が伝わる住環境を構成する。",
     facility: "施設・店舗として設計する。業務設備、接客・作業スペース、バックヤード、什器、利用者やスタッフの動線を重視し、用途に即した機能的な空間を構成する。",
-    outdoor: "街・屋外空間として設計する。道路や歩道、地面、建物の外観、街路設備、植栽、周囲の景観、屋外の人の流れを重視する。街角、路地、商店街、公園、広場、港、駅前など、指定に適した環境を構成する。建物内部を主題にしない。",
-    special: "自然・特殊空間として設計する。地形、植生、地質、水域、自然光、気象、特殊な環境条件を重視する。森林、山岳、洞窟、水中、神殿、遺跡、異世界など、設定に適した環境を構成する。"
+    outdoor: "街・屋外空間として設計する。道路や歩道、地面、建物の外観、街路設備、植栽、周囲の景観、屋外の人の流れを重視する。建物内部を主題にしない。",
+    special: "自然・特殊空間として設計する。地形、植生、地質、水域、自然光、気象、特殊な環境条件を重視する。"
   }[d.spaceCategory];
   const structuralInstruction = {
     residential: "建物、家具、設備、生活用品を立体的に構成する。内部を描く場合は壁や屋根の一部を取り除いたカットアウェイ構造とする。",
@@ -359,13 +465,41 @@ function makePrompt(d) {
     outdoor: "道路、歩道、地形、建物外観、街路設備、植栽などを立体的に構成する。屋外の場所として成立する地面と周辺景観を含める。",
     special: "地形、岩盤、土壌、水域、植物、自然物、環境を構成する要素を立体的に配置する。環境の高低差や奥行きが分かる地形模型とする。"
   }[d.spaceCategory];
-  const scopeText = {
+  const scopeMap = {
     interior: "建物内部を中心に描写する。外観や周辺景観は必要最小限とし、内部の構造・家具・設備・動線が分かる構図にする。",
     whole: "建物全体と周辺環境を描写する。建物の外観、敷地、入口、庭や周辺景観を含め、内部も必要に応じて見せる。",
     local: "指定された場所全体と、その成立に必要な周辺環境を含めて描写する。地面・地形・周囲の要素を切り取った箱庭として表現する。",
     wide: "指定された場所を中心に、地形や街並み・自然環境の広がりまで描写する。周辺との位置関係や環境の連続性が分かる構図にする。"
-  }[d.scope];
+  };
+  let scopeText = scopeMap[d.scope] || scopeMap.interior;
+  const advanced = d.advanced;
+  let scaleText = "";
+  let areasText = "";
+  let levelText = "";
+  if (advanced) {
+    const scaleNames = {
+      auto: "おまかせ", studio: "ワンルーム", "1k": "1K", "1dk": "1DK", "1ldk": "1LDK", "2dk": "2DK", "2ldk": "2LDK", "3ldk": "3LDK", house: "戸建て", custom: "自由指定",
+      small: "小規模・個人運営", medium: "中規模", large: "大規模", building: "独立した建物・複合施設"
+    };
+    scaleText = `\n規模・形態：${scaleNames[advanced.scale] || "おまかせ"}`;
+    if (advanced.areas && advanced.areas.length) {
+      const wholeTag = d.spaceCategory === "residential" ? "住居全体" : "施設全体";
+      const chosen = advanced.areas.includes(wholeTag) ? [wholeTag] : advanced.areas;
+      areasText = `\n今回の描写対象区画：${chosen.join("、")}`;
+      scopeText = chosen.includes(wholeTag)
+        ? (d.spaceCategory === "residential" ? "住居全体の各区画を描写する。住居形態に整合する間取りとし、各部屋の位置関係・生活動線が分かる構図にする。" : "施設全体の各区画を描写する。施設規模に整合する区画構成とし、各区画の位置関係・業務動線が分かる構図にする。")
+        : `今回の画像には「${chosen.join("」「")}」のみを描写対象として含める。住居・施設全体の規模や構成は背景設定として維持し、選択されていない部屋・区画は画像の独立した空間として描写しない。選択区画の内部に必要な家具・設備・収納は適切に配置する。`;
+    }
+    const levelNames = {auto:"おまかせ（キャラクター設定・用途から推定）", minimum:"最低限・質素", ordinary:"一般的・標準的", comfortable:"余裕あり・快適", wealthy:"裕福・高水準"};
+    levelText = `\n${d.spaceCategory === "residential" ? "経済・居住水準" : "設備・内装水準"}：${levelNames[advanced.livingLevel] || levelNames.auto}`;
+  }
   const zoneInstruction = ["職業、仕事、趣味、特技に由来する設備や道具は、その活動に適した専用スペースへ配置する。", "寝室や居住スペースを、根拠なく作業場・工房・店舗・厨房などとして代用しない。", "複数の用途や活動がある場合は、必要に応じて空間を適切に区分し、それぞれに専用の設備と動線を設ける。", "各スペースは用途に合った広さと設備を持たせ、生活空間と作業空間の機能を混同しない。"].join("\n");
+  const characterPlacement = d.count === 1
+    ? "対象キャラクター1人を、2〜3頭身程度のSDキャラクターとして空間内に配置する。対象キャラクター本人を主要な存在として描写する。"
+    : d.count >= 7
+      ? `${d.count}人の対象キャラクターを配置する。入力順で最初の6人（キャラクターA〜F）は主要キャラクターとして、2〜3頭身程度のSDキャラクターで描写する。7人目以降（キャラクターG・H）は背景キャラクターとして扱い、小さめのサイズで空間内に自然に配置する。背景キャラクターも設定上の外見的特徴を維持する。`
+      : `${d.count}人の対象キャラクター全員を、2〜3頭身程度のSDキャラクターとして空間内に配置する。指定人数と同数のキャラクターを、それぞれ識別可能な状態で描写する。全員を主要キャラクターとして扱う。`;
+  const mobInstruction = d.includeMobs ? "\n対象キャラクター以外に、空間の用途に応じたスタッフ、来客、通行人、住民などのモブを必要な範囲で配置する。モブは対象キャラクターより目立たせず、空間の自然な利用状況を補助する。" : "\n入力された対象キャラクターを中心に描写し、追加の人物は配置しない。";
   return `# キャラクター関連空間・立体箱庭生成プロンプト
 
 入力されたキャラクター設定と世界観設定を分析し、指定された用途に適した空間を立体的なミニチュア箱庭として視覚化する。
@@ -393,7 +527,7 @@ ${people}
 ## 今回作成するもの
 空間カテゴリ：${({residential:"居住空間",facility:"施設・店舗",outdoor:"街・屋外空間",special:"自然・特殊空間"})[d.spaceCategory]}
 用途・種類：${d.purposeTags.join("、") || "指定なし"}
-具体的な指定：${d.purpose.trim() || "キャラクター設定と空間カテゴリから適切に判断する"}
+具体的な指定：${d.purpose.trim() || "キャラクター設定と空間カテゴリから適切に判断する"}${scaleText}${areasText}${levelText}
 
 指定された用途を最優先し、必要な構造、家具、設備、動線、地形、植栽、装飾を設計する。
 用途に不要な設備を機械的に追加しない。
@@ -406,24 +540,21 @@ ${zoneInstruction}
 ${scopeText}
 
 ## キャラクターの配置
-${d.count >= 7
-  ? `${d.count}人の対象キャラクターを配置する。入力順で最初の6人（キャラクターA〜F）は主要キャラクターとして、2〜3頭身程度のSDキャラクターで描写する。7人目以降（キャラクターG・H）は背景キャラクターとして扱い、小さめのサイズで空間内に自然に配置する。背景キャラクターも設定上の外見的特徴を維持する。`
-  : `${d.count}人の対象キャラクター全員を、2〜3頭身程度のSDキャラクターとして空間内に配置する。全員を主要キャラクターとして描写する。`}
+${characterPlacement}
 添付された参考画像をもとに、髪型、髪色、目の色、体格、種族的特徴、服装などの識別要素を維持する。
 キャラクターは箱庭の縮尺に合わせたミニチュアフィギュアとし、空間の用途に沿った自然な日常動作をしている様子を描く。
-${d.count > 1 ? "各キャラクターの個性と関係性を反映し、個人領域と共有領域を適切に設計する。主要キャラクターの視認性を優先し、全員が同じ空間に自然に存在するよう配置する。" : "対象キャラクター本人を主役として配置する。"}
+${d.count > 1 ? "各キャラクターの個性と関係性を反映し、個人領域と共有領域を適切に設計する。主要キャラクターの視認性を優先し、全員が同じ空間に自然に存在するよう配置する。" : ""}${mobInstruction}
 
 ## 描画スタイル
 キャラクターと背景の描画密度、デフォルメの度合いを統一する。
 背景も写実的な建築パースではなく、同じ世界に存在するミニチュア模型として表現する。
-空間を構成する建築物、自然物、設備、家具などは、用途や形状が分かるよう整理して描写する。小物や装飾を増やしすぎない。
+空間を構成する建築物、自然物、設備、家具などは、用途や形状が分かるよう整理して描写する。
 縮尺を統一し、空間構造とその使い方が直感的に理解できるようにする。
 
 ## 品質・禁止事項
 空間全体を一枚の画像に収める。
 空間を構成する要素や動線に矛盾を生じさせない。
 キャラクターを空間外の立ち絵にしない。
-過剰な装飾、複雑なテクスチャ、意味のない細部を避ける。
 文字、タイトル、説明文、ロゴ、透かし、寸法表記、UIを追加しない。
 
 ## 最終出力
@@ -465,7 +596,7 @@ document.getElementById("jsonFile").addEventListener("change", async e => {
     const validCategories = Object.keys(categoryConfig);
     const category = validCategories.includes(d.spaceCategory) ? d.spaceCategory : "residential";
     categorySelect.value = category;
-    renderCategory(category, Array.isArray(d.purposeTags) ? d.purposeTags : []);
+    renderCategory(category, Array.isArray(d.purposeTags) ? d.purposeTags : [], { includeMobs: d.includeMobs, areas: Array.isArray(d.advanced?.areas) ? d.advanced.areas : [], scale: d.advanced?.scale, livingLevel: d.advanced?.livingLevel });
     document.getElementById("purpose").value = typeof d.purpose === "string" ? d.purpose : "";
     document.getElementById("detailLevel").value = ["simple","standard","detailed"].includes(d.detailLevel) ? d.detailLevel : "standard";
     // Old backups used environment radio values. Convert them to the new category-specific scope.
