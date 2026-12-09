@@ -143,21 +143,10 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
   <p id="countNote" style="display:none; font-size:0.9em; color:#827b70;">
   7人以上の場合、入力順で最初の6人を主要キャラクター、残りを背景キャラクターとして描写します。
 </p>
-  <div class="field">
-  <label for="detailLevel">描写の詳細度</label>
-  <select id="detailLevel">
-    <option value="simple">簡潔</option>
-    <option value="standard" selected>標準</option>
-    <option value="detailed">詳細</option>
-  </select>
-  <p style="font-size:0.85em; color:#827b70;">
-    簡潔：空間の構成と主要な家具・設備を中心に描写<br>
-    標準：家具、設備、装飾、生活感まで描写<br>
-    詳細：素材、質感、照明、小物、細部の配置まで描写
-  </p>
+
 </div>
 </section>
-
+      
 <section>
   <h2><span>02</span> キャラクター設定</h2>
   <div id="characters"></div>
@@ -197,6 +186,7 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
   <label for="purpose">具体的な指定</label>
   <textarea id="purpose" placeholder="例：キャラクターAが営む薬屋、キャラクターBの自宅など"></textarea>
 </section>
+  
   <section>
   <h2><span>05</span> 空間カテゴリ</h2>
   <label for="spaceCategory">生成する空間の種類</label>
@@ -208,8 +198,24 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
   </select>
 </section>
 
+    <section>
+<h2><span>06</span> 描写の詳細度</h2>
+    <div class="field">
+  <label for="detailLevel">描写の詳細度</label>
+  <select id="detailLevel">
+    <option value="simple">簡潔</option>
+    <option value="standard" selected>標準</option>
+    <option value="detailed">詳細</option>
+  </select>
+  <p style="font-size:0.85em; color:#827b70;">
+    簡潔：空間の構成と主要な家具・設備を中心に描写<br>
+    標準：家具、設備、装飾、生活感まで描写<br>
+    詳細：素材、質感、照明、小物、細部の配置まで描写
+  </p>
+</section>
+
 <section>
-  <h2><span>05</span> 表示形式</h2>
+  <h2><span>07</span> 表示形式</h2>
   <div class="tags">
     <label class="tag"><input type="radio" name="environment" value="建物内部のみ" checked><span>内部のみ</span></label>
     <label class="tag"><input type="radio" name="environment" value="建物内部＋周辺環境"><span>内部＋周辺環境</span></label>
@@ -217,7 +223,7 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
 </section>
 
 <section>
-  <h2><span>06</span> プロンプト出力</h2>
+  <h2><span>08</span> プロンプト出力</h2>
   <button class="primary" id="generate">プロンプトを生成する</button>
   <div class="field" style="margin-top:16px">
     <textarea id="output" placeholder="生成したプロンプトがここに表示されます。" readonly></textarea>
