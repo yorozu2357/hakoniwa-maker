@@ -143,6 +143,19 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
   <p id="countNote" style="display:none; font-size:0.9em; color:#827b70;">
   7人以上の場合、入力順で最初の6人を主要キャラクター、残りを背景キャラクターとして描写します。
 </p>
+  <div class="field">
+  <label for="detailLevel">描写の詳細度</label>
+  <select id="detailLevel">
+    <option value="simple">簡潔</option>
+    <option value="standard" selected>標準</option>
+    <option value="detailed">詳細</option>
+  </select>
+  <p style="font-size:0.85em; color:#827b70;">
+    簡潔：空間の構成と主要な家具・設備を中心に描写<br>
+    標準：家具、設備、装飾、生活感まで描写<br>
+    詳細：素材、質感、照明、小物、細部の配置まで描写
+  </p>
+</div>
 </section>
 
 <section>
@@ -183,6 +196,16 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
   </div>
   <label for="purpose">具体的な指定</label>
   <textarea id="purpose" placeholder="例：キャラクターAが営む薬屋、キャラクターBの自宅など"></textarea>
+</section>
+  <section>
+  <h2><span>05</span> 空間カテゴリ</h2>
+  <label for="spaceCategory">生成する空間の種類</label>
+  <select id="spaceCategory">
+    <option value="residential">居住空間</option>
+    <option value="facility">施設・店舗</option>
+    <option value="outdoor">街・屋外空間</option>
+    <option value="special">自然・特殊空間</option>
+  </select>
 </section>
 
 <section>
@@ -264,22 +287,41 @@ function getData() {
     world: document.getElementById("world").value,
     purposeTags: checkedValues("purposeTags"),
     purpose: document.getElementById("purpose").value,
-    environment: document.querySelector('input[name="environment"]:checked').value
+    environment: document.querySelector('input[name="environment"]:checked').value,
+    detailLevel: document.getElementById("detailLevel").value,
+    spaceCategory: document.getElementById("spaceCategory").value,
   };
 }
 function makePrompt(d) {
   const people = d.characters.map((c,i) =>
     `【キャラクター${String.fromCharCode(65+i)}：${c.name || "名称未設定"}】\n${c.profile || "設定なし"}`
   ).join("\n\n");
+  const detailInstruction = {
+  simple: "空間の全体構造、主要な家具、設備、用途を優先して描写する。細かな装飾や小物は省略し、視覚的に重要な要素に絞る。",
+  standard: "家具、設備、装飾、収納、生活感のある小物をバランスよく描写する。空間の用途とキャラクターの生活様式が伝わる構成にする。",
+  detailed: "家具や設備の素材、質感、色、照明、光源、収納、小物の種類と配置、床・壁・天井の仕上げまで具体的に描写する。物同士の位置関係や空間の細部も明確にする。"
+}[d.detailLevel] || "家具、設備、装飾、生活感までバランスよく描写する。";
+  const spaceInstruction = {
+  residential: "居住空間として設計する。間取り、生活動線、家具、収納、私物、生活痕跡を重視し、キャラクターの生活様式が伝わる住環境を構成する。",
+  facility: "施設・店舗として設計する。業務設備、接客・作業スペース、バックヤード、什器、利用者やスタッフの動線を重視し、用途に即した機能的な空間を構成する。",
+  outdoor: "街・屋外空間として設計する。道路、建物の外観、街路設備、植栽、周囲の景観、屋外の人の流れを重視する。街角、路地、商店街、公園、広場、港、駅前など、設定に適した屋外環境を構成する。建物内部を主題にしない。",
+  special: "自然・特殊空間として設計する。地形、植生、地質、水域、自然光、気象、特殊な環境条件を重視する。森林、洞窟、水中、神殿、遺跡、異世界など、設定に適した環境を構成する。"
+}[d.spaceCategory] || "キャラクターと世界観に適した空間を構成する。";
 
   return `# キャラクター関連空間・立体箱庭生成プロンプト
 
 入力されたキャラクター設定と世界観設定を分析し、指定された用途に適した空間を立体的なミニチュア箱庭として視覚化する。
 
 ## 基本コンセプト
+${detailInstruction}
+${spaceInstruction}
 アイソメトリックまたは立体ジオラマ形式の建築模型。
-建物、家具、設備、生活用品、必要に応じて周辺環境を立体的に構成する。
-斜め上方から空間全体を見渡せる構図とする。内部を描く場合は壁や屋根の一部を取り除いたカットアウェイ構造とする。
+${d.spaceCategory === "outdoor"
+  ? "街路、道路、建物外観、植栽、街路設備などを立体的に構成する。"
+  : d.spaceCategory === "special"
+  ? "地形、自然物、地質、水域、環境を構成する要素を立体的に配置する。"
+  : "建物、家具、設備、生活用品を立体的に構成する。内部を描く場合は壁や屋根の一部を取り除いたカットアウェイ構造とする。"}
+  斜め上方から空間全体を見渡せる構図とする。
 
 ## キャラクター設定の分析
 ${people}
@@ -302,24 +344,30 @@ ${people}
 用途に不要な設備を機械的に追加しない。
 
 ## 描写範囲
-${d.environment}
+${["outdoor", "special"].includes(d.spaceCategory)
+  ? "空間全体と周辺環境を含めて描写する。"
+  : d.environment}
 
 ## キャラクターの配置
-${d.count}人の対象キャラクターを、2〜3頭身程度のSDキャラクターとして箱庭の内部に配置する。
+${d.count >= 7
+  ? d.count + "人の対象キャラクターを配置する。入力順で最初の6人（キャラクターA〜F）は主要キャラクターとして、2〜3頭身程度のSDキャラクターで描写する。7人目以降（キャラクターG・H）は背景キャラクターとして扱い、小さめのサイズで空間内に自然に配置する。背景キャラクターも設定上の外見的特徴を維持する。"
+  : d.count + "人の対象キャラクター全員を、2〜3頭身程度のSDキャラクターとして空間内に配置する。全員を主要キャラクターとして描写する。"}
 添付された参考画像をもとに、髪型、髪色、目の色、体格、種族的特徴、服装などの識別要素を維持する。
 キャラクターは箱庭の縮尺に合わせたミニチュアフィギュアとし、自然な日常動作をしている様子を描く。
 
-${d.count > 1 ? "各キャラクターの個性と関係性を反映し、個人領域と共有領域を適切に設計する。全員が同じ空間に自然に存在するよう配置する。" : "対象キャラクター本人のみを住人として配置する。"}
+${d.count > 1
+  ? "各キャラクターの個性と関係性を反映し、個人領域と共有領域を適切に設計する。主要キャラクターの視認性を優先し、全員が同じ空間に自然に存在するよう配置する。"
+  : "対象キャラクター本人を主役として配置する。"}
 
 ## 描画スタイル
 キャラクターと背景の描画密度、デフォルメの度合いを統一する。
 背景も写実的な建築パースではなく、同じ世界に存在するミニチュア模型として表現する。
-家具や設備は用途と形状が分かる程度に簡略化し、小物や装飾を増やしすぎない。
-縮尺を統一し、建築構造と空間の使い方が直感的に理解できるようにする。
+空間を構成する建築物、自然物、設備、家具などは、用途や形状が分かる程度に簡略化する。小物や装飾を増やしすぎない。
+縮尺を統一し、空間構造とその使い方が直感的に理解できるようにする。
 
 ## 品質・禁止事項
 空間全体を一枚の画像に収める。
-建築構造、家具の配置、動線に矛盾を生じさせない。
+空間を構成する要素や動線に矛盾を生じさせない。
 キャラクターを空間外の立ち絵にしない。
 過剰な装飾、複雑なテクスチャ、意味のない細部を避ける。
 文字、タイトル、説明文、ロゴ、透かし、寸法表記、UIを追加しない。
@@ -363,6 +411,14 @@ document.getElementById("jsonFile").addEventListener("change", async e => {
     const d = JSON.parse(await file.text());
     count.value = Math.min(8, Math.max(1, Number(d.count) || 1));
     renderCharacters(d.characters || []);
+    document.getElementById("detailLevel").value =
+  ["simple", "standard", "detailed"].includes(d.detailLevel)
+    ? d.detailLevel
+    : "standard";
+    document.getElementById("spaceCategory").value =
+  ["residential", "facility", "outdoor", "special"].includes(d.spaceCategory)
+    ? d.spaceCategory
+    : "residential";
     updateCountNote();
     (d.worldTags || []).forEach(v => {
       const el = [...document.querySelectorAll("#worldTags input")].find(x => x.value === v);
