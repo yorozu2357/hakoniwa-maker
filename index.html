@@ -135,7 +135,14 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
     <option value="2">2人</option>
     <option value="3">3人</option>
     <option value="4">4人</option>
+    <option value="5">5人</option>
+<option value="6">6人</option>
+<option value="7">7人</option>
+<option value="8">8人</option>
   </select>
+  <p id="countNote" style="display:none; font-size:0.9em; color:#827b70;">
+  7人以上の場合、入力順で最初の6人を主要キャラクター、残りを背景キャラクターとして描写します。
+</p>
 </section>
 
 <section>
@@ -190,7 +197,7 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
   <h2><span>06</span> プロンプト出力</h2>
   <button class="primary" id="generate">プロンプトを生成する</button>
   <div class="field" style="margin-top:16px">
-    <textarea id="output" placeholder="生成したプロンプトがここに表示されるよ。" readonly></textarea>
+    <textarea id="output" placeholder="生成したプロンプトがここに表示されます。" readonly></textarea>
   </div>
   <div class="actions">
     <button class="primary" id="copy">コピー</button>
@@ -198,7 +205,7 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
     <button class="secondary" id="restore">JSON読み込み</button>
     <input type="file" id="jsonFile" accept=".json,application/json" hidden>
   </div>
-  <p class="hint" id="message">入力内容は外部サーバーに送信されないよ。</p>
+  <p class="hint" id="message">入力内容は外部サーバーに送信されません。</p>
 </section>
 </main>
 
@@ -234,7 +241,14 @@ function escapeHtml(s) {
   })[c]);
 }
 function escapeAttr(s) { return escapeHtml(s); }
-count.addEventListener("change", () => renderCharacters());
+count.addEventListener("change", () => {
+  renderCharacters();
+  updateCountNote();
+});
+  function updateCountNote() {
+  document.getElementById("countNote").style.display =
+    Number(count.value) >= 7 ? "block" : "none";
+}
 
 function checkedValues(id) {
   return [...document.querySelectorAll(`#${id} input:checked`)].map(x => x.value);
@@ -317,18 +331,18 @@ ${d.count > 1 ? "各キャラクターの個性と関係性を反映し、個人
 
 document.getElementById("generate").addEventListener("click", () => {
   document.getElementById("output").value = makePrompt(getData());
-  document.getElementById("message").textContent = "プロンプトを生成したよ。";
+  document.getElementById("message").textContent = "プロンプト生成完了";
 });
 document.getElementById("copy").addEventListener("click", async () => {
   const out = document.getElementById("output");
-  if (!out.value) return alert("先にプロンプトを生成してね。");
+  if (!out.value) return alert("先にプロンプトを生成してください。");
   try {
     await navigator.clipboard.writeText(out.value);
   } catch {
     out.select();
     document.execCommand("copy");
   }
-  document.getElementById("message").textContent = "コピーしたよ！";
+  document.getElementById("message").textContent = "コピー完了";
 });
 document.getElementById("download").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(getData(), null, 2)], {type:"application/json"});
@@ -347,8 +361,9 @@ document.getElementById("jsonFile").addEventListener("change", async e => {
   if (!file) return;
   try {
     const d = JSON.parse(await file.text());
-    count.value = Math.min(4, Math.max(1, Number(d.count) || 1));
+    count.value = Math.min(8, Math.max(1, Number(d.count) || 1));
     renderCharacters(d.characters || []);
+    updateCountNote();
     (d.worldTags || []).forEach(v => {
       const el = [...document.querySelectorAll("#worldTags input")].find(x => x.value === v);
       if (el) el.checked = true;
@@ -362,9 +377,9 @@ document.getElementById("jsonFile").addEventListener("change", async e => {
     const radio = document.querySelector(`input[name="environment"][value="${d.environment}"]`);
     if (radio) radio.checked = true;
     document.getElementById("output").value = "";
-    document.getElementById("message").textContent = "JSONを読み込んだよ！";
+    document.getElementById("message").textContent = "JSONファイル読み込み完了";
   } catch {
-    alert("JSONファイルを読み込めなかったよ。");
+    alert("JSONファイル読み込み失敗");
   }
   e.target.value = "";
 });
