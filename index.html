@@ -143,8 +143,6 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
   <p id="countNote" style="display:none; font-size:0.9em; color:#827b70;">
   7人以上の場合、入力順で最初の6人を主要キャラクター、残りを背景キャラクターとして描写します。
 </p>
-
-</div>
 </section>
       
 <section>
@@ -172,34 +170,34 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
 </section>
 
 <section>
-  <h2><span>04</span> 作りたいもの</h2>
-  <label>用途タグ（複数選択可）</label>
-  <div class="tags" id="purposeTags">
-    <label class="tag"><input type="checkbox" value="自宅"><span>自宅</span></label>
-    <label class="tag"><input type="checkbox" value="職場"><span>職場</span></label>
-    <label class="tag"><input type="checkbox" value="店舗"><span>店舗</span></label>
-    <label class="tag"><input type="checkbox" value="教室"><span>教室</span></label>
-    <label class="tag"><input type="checkbox" value="研究室"><span>研究室</span></label>
-    <label class="tag"><input type="checkbox" value="秘密基地"><span>秘密基地</span></label>
-    <label class="tag"><input type="checkbox" value="交流拠点"><span>交流拠点</span></label>
+  <h2><span>04</span> 作成する空間</h2>
+  <div class="field">
+    <label for="spaceCategory">空間カテゴリ</label>
+    <select id="spaceCategory">
+      <option value="residential">居住空間</option>
+      <option value="facility">施設・店舗</option>
+      <option value="outdoor">街・屋外空間</option>
+      <option value="special">自然・特殊空間</option>
+    </select>
   </div>
-  <label for="purpose">具体的な指定</label>
-  <textarea id="purpose" placeholder="例：キャラクターAが営む薬屋、キャラクターBの自宅など"></textarea>
-</section>
-  
-  <section>
-  <h2><span>05</span> 空間カテゴリ</h2>
-  <label for="spaceCategory">生成する空間の種類</label>
-  <select id="spaceCategory">
-    <option value="residential">居住空間</option>
-    <option value="facility">施設・店舗</option>
-    <option value="outdoor">街・屋外空間</option>
-    <option value="special">自然・特殊空間</option>
-  </select>
+  <div class="field">
+    <label>用途・空間の種類（複数選択可）</label>
+    <div class="tags" id="purposeTags"></div>
+    <p class="hint" id="purposeHint"></p>
+  </div>
+  <div class="field">
+    <label for="purpose">具体的な指定</label>
+    <textarea id="purpose" placeholder="例：キャラクターAが営む古書店、川沿いの小さな遊歩道など"></textarea>
+  </div>
+  <div class="field" id="scopeField">
+    <label for="scope">描写範囲</label>
+    <select id="scope"></select>
+    <p class="hint" id="scopeHint"></p>
+  </div>
 </section>
 
     <section>
-<h2><span>06</span> 描写の詳細度</h2>
+<h2><span>05</span> 描写の詳細度</h2>
     <div class="field">
   <label for="detailLevel">描写の詳細度</label>
   <select id="detailLevel">
@@ -212,18 +210,11 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
     標準：家具、設備、装飾、生活感まで描写<br>
     詳細：素材、質感、照明、小物、細部の配置まで描写
   </p>
+    </div>
 </section>
 
 <section>
-  <h2><span>07</span> 表示形式</h2>
-  <div class="tags">
-    <label class="tag"><input type="radio" name="environment" value="建物内部のみ" checked><span>内部のみ</span></label>
-    <label class="tag"><input type="radio" name="environment" value="建物内部＋周辺環境"><span>内部＋周辺環境</span></label>
-  </div>
-</section>
-
-<section>
-  <h2><span>08</span> プロンプト出力</h2>
+  <h2><span>06</span> プロンプト出力</h2>
   <button class="primary" id="generate">プロンプトを生成する</button>
   <div class="field" style="margin-top:16px">
     <textarea id="output" placeholder="生成したプロンプトがここに表示されます。" readonly></textarea>
@@ -243,44 +234,95 @@ footer { text-align: center; color: var(--muted); font-size: 11px; padding: 20px
 <script>
 const count = document.getElementById("count");
 const characters = document.getElementById("characters");
+const categorySelect = document.getElementById("spaceCategory");
+const purposeTags = document.getElementById("purposeTags");
+const scopeSelect = document.getElementById("scope");
 
+const categoryConfig = {
+  residential: {
+    hint: "住居の種類や生活スタイルに合うものを選択。",
+    tags: ["自宅", "一人暮らしの住居", "共同住宅", "家族の住居", "別荘・山小屋", "寮・宿舎", "特殊な住居"],
+    scopes: [["interior", "建物内部を中心に描写"], ["whole", "建物全体と周辺環境を描写"]],
+    scopeHint: "間取りや家具を見せたい場合は「建物内部」、外観や庭も必要なら「建物全体」を選ぶ。"
+  },
+  facility: {
+    hint: "施設の機能や業態に合うものを選択。",
+    tags: ["職場", "店舗", "飲食店", "教室", "研究室", "医療・施術施設", "工房・作業場", "公共施設", "交流拠点", "秘密基地", "その他の施設"],
+    scopes: [["interior", "施設内部を中心に描写"], ["whole", "建物全体と周辺環境を描写"]],
+    scopeHint: "店内・作業場の構成が主題なら「内部」、建物外観や入口周辺も必要なら「建物全体」。"
+  },
+  outdoor: {
+    hint: "街や屋外の場所・景観に合うものを選択。",
+    tags: ["街角", "路地", "商店街", "住宅街", "公園", "広場", "駅前", "港・海辺", "道路・街道", "庭・中庭", "屋外市場", "その他の屋外空間"],
+    scopes: [["local", "場所とその周辺を描写"], ["wide", "周辺の街並み・景観まで広く描写"]],
+    scopeHint: "建物内部ではなく、場所そのものと地面・道路・周囲の建物や景観を描写する。"
+  },
+  special: {
+    hint: "自然環境や特殊な場所に合うものを選択。",
+    tags: ["森林", "山岳", "草原", "湿地", "河川・滝", "海・水中", "洞窟", "遺跡", "神殿", "異世界", "特殊環境", "その他の自然・特殊空間"],
+    scopes: [["local", "場所全体と周辺環境を描写"], ["wide", "地形・環境の広がりまで描写"]],
+    scopeHint: "地形・植生・地質・水域・気象など、環境そのものを主題にする。"
+  }
+};
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+}
 function renderCharacters(data = []) {
   const n = Number(count.value);
   characters.innerHTML = "";
   for (let i = 0; i < n; i++) {
     const d = data[i] || {};
+    const letter = String.fromCharCode(65 + i);
     const box = document.createElement("div");
     box.className = "character";
-    box.innerHTML = `
-      <h3>キャラクター ${String.fromCharCode(65+i)}</h3>
-      <div class="field">
-        <label>名前・識別名</label>
-        <input type="text" class="charName" placeholder="キャラクター${String.fromCharCode(65+i)}" value="${escapeAttr(d.name || "")}">
-      </div>
-      <div class="field">
-        <label>キャラクター設定</label>
-        <textarea class="charProfile" placeholder="プロフィール、性格、職業、趣味、身体的特徴、生活習慣、経済状況など">${escapeHtml(d.profile || "")}</textarea>
-      </div>`;
+    const title = document.createElement("h3");
+    title.textContent = `キャラクター ${letter}`;
+    const nameLabel = document.createElement("label");
+    nameLabel.textContent = "名前・識別名";
+    const name = document.createElement("input");
+    name.type = "text"; name.className = "charName";
+    name.placeholder = `キャラクター${letter}`; name.value = d.name || "";
+    const profileLabel = document.createElement("label");
+    profileLabel.textContent = "キャラクター設定";
+    const profile = document.createElement("textarea");
+    profile.className = "charProfile";
+    profile.placeholder = "プロフィール、性格、職業、趣味、身体的特徴、生活習慣、経済状況など";
+    profile.value = d.profile || "";
+    const nameField = document.createElement("div"); nameField.className = "field";
+    nameField.append(nameLabel, name);
+    const profileField = document.createElement("div"); profileField.className = "field";
+    profileField.append(profileLabel, profile);
+    box.append(title, nameField, profileField);
     characters.appendChild(box);
   }
 }
-function escapeHtml(s) {
-  return String(s).replace(/[&<>"']/g, c => ({
-    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-  })[c]);
+function updateCountNote() {
+  document.getElementById("countNote").style.display = Number(count.value) >= 7 ? "block" : "none";
 }
-function escapeAttr(s) { return escapeHtml(s); }
-count.addEventListener("change", () => {
-  renderCharacters();
-  updateCountNote();
-});
-  function updateCountNote() {
-  document.getElementById("countNote").style.display =
-    Number(count.value) >= 7 ? "block" : "none";
+function renderCategory(category, selectedTags = []) {
+  const config = categoryConfig[category] || categoryConfig.residential;
+  purposeTags.innerHTML = "";
+  config.tags.forEach(tagText => {
+    const label = document.createElement("label"); label.className = "tag";
+    const input = document.createElement("input"); input.type = "checkbox"; input.value = tagText;
+    input.checked = selectedTags.includes(tagText);
+    const span = document.createElement("span"); span.textContent = tagText;
+    label.append(input, span); purposeTags.appendChild(label);
+  });
+  document.getElementById("purposeHint").textContent = config.hint;
+  scopeSelect.innerHTML = "";
+  config.scopes.forEach(([value, labelText]) => {
+    const option = document.createElement("option"); option.value = value; option.textContent = labelText;
+    scopeSelect.appendChild(option);
+  });
+  document.getElementById("scopeHint").textContent = config.scopeHint;
 }
+count.addEventListener("change", () => { renderCharacters(); updateCountNote(); });
+categorySelect.addEventListener("change", () => renderCategory(categorySelect.value));
 
-function checkedValues(id) {
-  return [...document.querySelectorAll(`#${id} input:checked`)].map(x => x.value);
+function checkedValues(container) {
+  return [...document.querySelectorAll(`#${container} input:checked`)].map(x => x.value);
 }
 function getData() {
   return {
@@ -291,43 +333,49 @@ function getData() {
     })),
     worldTags: checkedValues("worldTags"),
     world: document.getElementById("world").value,
+    spaceCategory: categorySelect.value,
     purposeTags: checkedValues("purposeTags"),
     purpose: document.getElementById("purpose").value,
-    environment: document.querySelector('input[name="environment"]:checked').value,
-    detailLevel: document.getElementById("detailLevel").value,
-    spaceCategory: document.getElementById("spaceCategory").value,
+    scope: scopeSelect.value,
+    detailLevel: document.getElementById("detailLevel").value
   };
 }
 function makePrompt(d) {
-  const people = d.characters.map((c,i) =>
-    `【キャラクター${String.fromCharCode(65+i)}：${c.name || "名称未設定"}】\n${c.profile || "設定なし"}`
-  ).join("\n\n");
+  const people = d.characters.map((c, i) => `【キャラクター${String.fromCharCode(65+i)}：${c.name || "名称未設定"}】\n${c.profile || "設定なし"}`).join("\n\n");
   const detailInstruction = {
-  simple: "空間の全体構造、主要な家具、設備、用途を優先して描写する。細かな装飾や小物は省略し、視覚的に重要な要素に絞る。",
-  standard: "家具、設備、装飾、収納、生活感のある小物をバランスよく描写する。空間の用途とキャラクターの生活様式が伝わる構成にする。",
-  detailed: "家具や設備の素材、質感、色、照明、光源、収納、小物の種類と配置、床・壁・天井の仕上げまで具体的に描写する。物同士の位置関係や空間の細部も明確にする。"
-}[d.detailLevel] || "家具、設備、装飾、生活感までバランスよく描写する。";
-  const spaceInstruction = {
-  residential: "居住空間として設計する。間取り、生活動線、家具、収納、私物、生活痕跡を重視し、キャラクターの生活様式が伝わる住環境を構成する。",
-  facility: "施設・店舗として設計する。業務設備、接客・作業スペース、バックヤード、什器、利用者やスタッフの動線を重視し、用途に即した機能的な空間を構成する。",
-  outdoor: "街・屋外空間として設計する。道路、建物の外観、街路設備、植栽、周囲の景観、屋外の人の流れを重視する。街角、路地、商店街、公園、広場、港、駅前など、設定に適した屋外環境を構成する。建物内部を主題にしない。",
-  special: "自然・特殊空間として設計する。地形、植生、地質、水域、自然光、気象、特殊な環境条件を重視する。森林、洞窟、水中、神殿、遺跡、異世界など、設定に適した環境を構成する。"
-}[d.spaceCategory] || "キャラクターと世界観に適した空間を構成する。";
-
+    simple: "空間の全体構造、用途、主要な設備・家具・地形要素を優先する。描写対象を必要最小限に絞り、細かな装飾や小物は省略する。",
+    standard: "空間の構造に加え、用途に必要な家具・設備・収納・植栽・生活用品などを適度な密度で描写する。主要な要素の位置関係と使われ方が分かるようにする。",
+    detailed: "空間を構成する各要素について、素材、質感、色、形状、寸法感、配置、隣接関係まで具体的に描写する。照明や光源、収納、小物、床・壁・天井または地面・地形・植生の細部も描き分け、用途ごとの区画と動線を明確にする。"
+  }[d.detailLevel];
+  const categoryInstruction = {
+    residential: "居住空間として設計する。間取り、生活動線、家具、収納、私物、生活痕跡を重視し、居住者の生活様式が伝わる住環境を構成する。",
+    facility: "施設・店舗として設計する。業務設備、接客・作業スペース、バックヤード、什器、利用者やスタッフの動線を重視し、用途に即した機能的な空間を構成する。",
+    outdoor: "街・屋外空間として設計する。道路や歩道、地面、建物の外観、街路設備、植栽、周囲の景観、屋外の人の流れを重視する。街角、路地、商店街、公園、広場、港、駅前など、指定に適した環境を構成する。建物内部を主題にしない。",
+    special: "自然・特殊空間として設計する。地形、植生、地質、水域、自然光、気象、特殊な環境条件を重視する。森林、山岳、洞窟、水中、神殿、遺跡、異世界など、設定に適した環境を構成する。"
+  }[d.spaceCategory];
+  const structuralInstruction = {
+    residential: "建物、家具、設備、生活用品を立体的に構成する。内部を描く場合は壁や屋根の一部を取り除いたカットアウェイ構造とする。",
+    facility: "建物、什器、業務設備、備品を立体的に構成する。内部を描く場合は壁や屋根の一部を取り除き、各区画と動線が見えるカットアウェイ構造とする。",
+    outdoor: "道路、歩道、地形、建物外観、街路設備、植栽などを立体的に構成する。屋外の場所として成立する地面と周辺景観を含める。",
+    special: "地形、岩盤、土壌、水域、植物、自然物、環境を構成する要素を立体的に配置する。環境の高低差や奥行きが分かる地形模型とする。"
+  }[d.spaceCategory];
+  const scopeText = {
+    interior: "建物内部を中心に描写する。外観や周辺景観は必要最小限とし、内部の構造・家具・設備・動線が分かる構図にする。",
+    whole: "建物全体と周辺環境を描写する。建物の外観、敷地、入口、庭や周辺景観を含め、内部も必要に応じて見せる。",
+    local: "指定された場所全体と、その成立に必要な周辺環境を含めて描写する。地面・地形・周囲の要素を切り取った箱庭として表現する。",
+    wide: "指定された場所を中心に、地形や街並み・自然環境の広がりまで描写する。周辺との位置関係や環境の連続性が分かる構図にする。"
+  }[d.scope];
+  const zoneInstruction = ["職業、仕事、趣味、特技に由来する設備や道具は、その活動に適した専用スペースへ配置する。", "寝室や居住スペースを、根拠なく作業場・工房・店舗・厨房などとして代用しない。", "複数の用途や活動がある場合は、必要に応じて空間を適切に区分し、それぞれに専用の設備と動線を設ける。", "各スペースは用途に合った広さと設備を持たせ、生活空間と作業空間の機能を混同しない。"].join("\n");
   return `# キャラクター関連空間・立体箱庭生成プロンプト
 
 入力されたキャラクター設定と世界観設定を分析し、指定された用途に適した空間を立体的なミニチュア箱庭として視覚化する。
 
 ## 基本コンセプト
 ${detailInstruction}
-${spaceInstruction}
-アイソメトリックまたは立体ジオラマ形式の建築模型。
-${d.spaceCategory === "outdoor"
-  ? "街路、道路、建物外観、植栽、街路設備などを立体的に構成する。"
-  : d.spaceCategory === "special"
-  ? "地形、自然物、地質、水域、環境を構成する要素を立体的に配置する。"
-  : "建物、家具、設備、生活用品を立体的に構成する。内部を描く場合は壁や屋根の一部を取り除いたカットアウェイ構造とする。"}
-  斜め上方から空間全体を見渡せる構図とする。
+${categoryInstruction}
+アイソメトリックまたは立体ジオラマ形式の建築模型・環境模型。
+${structuralInstruction}
+斜め上方から空間全体を見渡せる構図とする。
 
 ## キャラクター設定の分析
 ${people}
@@ -343,32 +391,32 @@ ${people}
 現代日本風の設備を無条件に配置しない。ファンタジーやSFの場合も、設定に沿って合理的に構成する。
 
 ## 今回作成するもの
-用途：${d.purposeTags.join("、") || "指定なし"}
-具体的な指定：${d.purpose || "キャラクター設定から適切に判断する"}
+空間カテゴリ：${({residential:"居住空間",facility:"施設・店舗",outdoor:"街・屋外空間",special:"自然・特殊空間"})[d.spaceCategory]}
+用途・種類：${d.purposeTags.join("、") || "指定なし"}
+具体的な指定：${d.purpose.trim() || "キャラクター設定と空間カテゴリから適切に判断する"}
 
-指定された用途を最優先し、必要な建築構造、家具、設備、動線、装飾を設計する。
+指定された用途を最優先し、必要な構造、家具、設備、動線、地形、植栽、装飾を設計する。
 用途に不要な設備を機械的に追加しない。
 
+## 空間の区分と設備配置
+${zoneInstruction}
+キャラクターの身体的特徴や種族特性に必要な設備は、無理のない位置と構造で設ける。
+
 ## 描写範囲
-${["outdoor", "special"].includes(d.spaceCategory)
-  ? "空間全体と周辺環境を含めて描写する。"
-  : d.environment}
+${scopeText}
 
 ## キャラクターの配置
 ${d.count >= 7
-  ? d.count + "人の対象キャラクターを配置する。入力順で最初の6人（キャラクターA〜F）は主要キャラクターとして、2〜3頭身程度のSDキャラクターで描写する。7人目以降（キャラクターG・H）は背景キャラクターとして扱い、小さめのサイズで空間内に自然に配置する。背景キャラクターも設定上の外見的特徴を維持する。"
-  : d.count + "人の対象キャラクター全員を、2〜3頭身程度のSDキャラクターとして空間内に配置する。全員を主要キャラクターとして描写する。"}
+  ? `${d.count}人の対象キャラクターを配置する。入力順で最初の6人（キャラクターA〜F）は主要キャラクターとして、2〜3頭身程度のSDキャラクターで描写する。7人目以降（キャラクターG・H）は背景キャラクターとして扱い、小さめのサイズで空間内に自然に配置する。背景キャラクターも設定上の外見的特徴を維持する。`
+  : `${d.count}人の対象キャラクター全員を、2〜3頭身程度のSDキャラクターとして空間内に配置する。全員を主要キャラクターとして描写する。`}
 添付された参考画像をもとに、髪型、髪色、目の色、体格、種族的特徴、服装などの識別要素を維持する。
-キャラクターは箱庭の縮尺に合わせたミニチュアフィギュアとし、自然な日常動作をしている様子を描く。
-
-${d.count > 1
-  ? "各キャラクターの個性と関係性を反映し、個人領域と共有領域を適切に設計する。主要キャラクターの視認性を優先し、全員が同じ空間に自然に存在するよう配置する。"
-  : "対象キャラクター本人を主役として配置する。"}
+キャラクターは箱庭の縮尺に合わせたミニチュアフィギュアとし、空間の用途に沿った自然な日常動作をしている様子を描く。
+${d.count > 1 ? "各キャラクターの個性と関係性を反映し、個人領域と共有領域を適切に設計する。主要キャラクターの視認性を優先し、全員が同じ空間に自然に存在するよう配置する。" : "対象キャラクター本人を主役として配置する。"}
 
 ## 描画スタイル
 キャラクターと背景の描画密度、デフォルメの度合いを統一する。
 背景も写実的な建築パースではなく、同じ世界に存在するミニチュア模型として表現する。
-空間を構成する建築物、自然物、設備、家具などは、用途や形状が分かる程度に簡略化する。小物や装飾を増やしすぎない。
+空間を構成する建築物、自然物、設備、家具などは、用途や形状が分かるよう整理して描写する。小物や装飾を増やしすぎない。
 縮尺を統一し、空間構造とその使い方が直感的に理解できるようにする。
 
 ## 品質・禁止事項
@@ -390,62 +438,53 @@ document.getElementById("generate").addEventListener("click", () => {
 document.getElementById("copy").addEventListener("click", async () => {
   const out = document.getElementById("output");
   if (!out.value) return alert("先にプロンプトを生成してください。");
-  try {
-    await navigator.clipboard.writeText(out.value);
-  } catch {
-    out.select();
-    document.execCommand("copy");
-  }
+  try { await navigator.clipboard.writeText(out.value); }
+  catch { out.select(); document.execCommand("copy"); }
   document.getElementById("message").textContent = "コピー完了";
 });
 document.getElementById("download").addEventListener("click", () => {
   const blob = new Blob([JSON.stringify(getData(), null, 2)], {type:"application/json"});
   const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "hakoniwa-backup.json";
-  a.click();
-  URL.revokeObjectURL(url);
+  const a = document.createElement("a"); a.href = url; a.download = "hakoniwa-backup.json";
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
-document.getElementById("restore").addEventListener("click", () => {
-  document.getElementById("jsonFile").click();
-});
+document.getElementById("restore").addEventListener("click", () => document.getElementById("jsonFile").click());
 document.getElementById("jsonFile").addEventListener("change", async e => {
-  const file = e.target.files[0];
-  if (!file) return;
+  const file = e.target.files[0]; if (!file) return;
   try {
     const d = JSON.parse(await file.text());
-    count.value = Math.min(8, Math.max(1, Number(d.count) || 1));
-    renderCharacters(d.characters || []);
-    document.getElementById("detailLevel").value =
-  ["simple", "standard", "detailed"].includes(d.detailLevel)
-    ? d.detailLevel
-    : "standard";
-    document.getElementById("spaceCategory").value =
-  ["residential", "facility", "outdoor", "special"].includes(d.spaceCategory)
-    ? d.spaceCategory
-    : "residential";
+    if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("invalid JSON structure");
+    count.value = String(Math.min(8, Math.max(1, Number(d.count) || 1)));
+    renderCharacters(Array.isArray(d.characters) ? d.characters : []);
+    document.querySelectorAll("#worldTags input").forEach(x => x.checked = false);
+    (Array.isArray(d.worldTags) ? d.worldTags : []).forEach(v => {
+      const el = [...document.querySelectorAll("#worldTags input")].find(x => x.value === v); if (el) el.checked = true;
+    });
+    document.getElementById("world").value = typeof d.world === "string" ? d.world : "";
+    const validCategories = Object.keys(categoryConfig);
+    const category = validCategories.includes(d.spaceCategory) ? d.spaceCategory : "residential";
+    categorySelect.value = category;
+    renderCategory(category, Array.isArray(d.purposeTags) ? d.purposeTags : []);
+    document.getElementById("purpose").value = typeof d.purpose === "string" ? d.purpose : "";
+    document.getElementById("detailLevel").value = ["simple","standard","detailed"].includes(d.detailLevel) ? d.detailLevel : "standard";
+    // Old backups used environment radio values. Convert them to the new category-specific scope.
+    const legacyScope = d.scope || (d.environment === "建物内部＋周辺環境" ? "whole" : "interior");
+    const validScopes = categoryConfig[category].scopes.map(x => x[0]);
+    scopeSelect.value = validScopes.includes(legacyScope) ? legacyScope : validScopes[0];
     updateCountNote();
-    (d.worldTags || []).forEach(v => {
-      const el = [...document.querySelectorAll("#worldTags input")].find(x => x.value === v);
-      if (el) el.checked = true;
-    });
-    document.getElementById("world").value = d.world || "";
-    (d.purposeTags || []).forEach(v => {
-      const el = [...document.querySelectorAll("#purposeTags input")].find(x => x.value === v);
-      if (el) el.checked = true;
-    });
-    document.getElementById("purpose").value = d.purpose || "";
-    const radio = document.querySelector(`input[name="environment"][value="${d.environment}"]`);
-    if (radio) radio.checked = true;
     document.getElementById("output").value = "";
     document.getElementById("message").textContent = "JSONファイル読み込み完了";
-  } catch {
-    alert("JSONファイル読み込み失敗");
+  } catch (err) {
+    alert("JSONファイルを読み込めなかったよ。JSON形式と内容を確認してね。");
+    document.getElementById("message").textContent = "JSON読み込み失敗";
   }
   e.target.value = "";
 });
+
 renderCharacters();
+renderCategory(categorySelect.value);
+updateCountNote();
 </script>
 </body>
 </html>
