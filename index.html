@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>箱庭メーカー v1.36</title>
+<title>箱庭メーカー</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Zen+Old+Mincho:wght@400;500;600&display=swap');
 :root {
@@ -183,6 +183,10 @@ footer {
 .usage-details[open] summary::before { content: "－"; }
 .usage-details summary span { color: var(--rust); font-family: var(--font-display); font-size: 25px; font-weight: 600; line-height: 1; letter-spacing: .025em; margin-right: 8px; vertical-align: baseline; }
 .usage-details p { margin: 10px 0 2px 24px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.usage-details .usage-example-link { margin-top: 7px; }
+.usage-example-link a { color: var(--olive-dark); font-weight: 700; text-decoration: underline; text-decoration-color: var(--line-dark); text-underline-offset: 3px; }
+footer .footer-x { display: inline-block; margin-top: 9px; color: var(--olive-dark); font-family: var(--font-sans); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-decoration: none; }
+footer .footer-x:hover { text-decoration: underline; text-underline-offset: 3px; }
 </style>
 </head>
 <body>
@@ -200,6 +204,7 @@ footer {
   <details class="usage-details">
     <summary><span>00</span> 使い方</summary>
     <p>下記の項目を入力し、「プロンプトを生成する」を押してください。生成されたプロンプトを、キャラクターの外見がわかる画像と共にChatGPTに送信してください。</p>
+    <p class="usage-example-link">作例や詳しい設定例は、<a href="https://note.com/k0k0_ko/n/n9110b85e9644?app_launch=false" target="_blank" rel="noopener noreferrer">こちらのnote記事</a>で紹介しています。</p>
   </details>
 </section>
 <section>
@@ -345,7 +350,9 @@ footer {
   <button class="primary" id="generateFixed" type="button">プロンプトを生成する</button>
 </div>
 
-<footer>HAKONIWA MAKER</footer>
+<footer>HAKONIWA MAKER<br>
+  <a class="footer-x" href="https://x.com/MusclyClean2357" target="_blank" rel="noopener noreferrer">X　@MusclyClean2357</a>
+</footer>
 
 <script>
 const count = document.getElementById("count");
