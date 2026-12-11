@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>箱庭メーカー</title>
+<title>箱庭メーカー v1.1</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Zen+Old+Mincho:wght@400;500;600&display=swap');
 :root {
@@ -24,7 +24,7 @@ body {
   font-family: var(--font-sans); line-height: 1.75;
 }
 header {
-  position: relative; isolation: isolate;
+  position: relative; isolation: isolate; overflow: hidden;
   text-align: center; padding: 42px 16px 27px; border-bottom: 1px solid #414b39;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.045), transparent 68%),
@@ -126,17 +126,46 @@ textarea { min-height: 120px; resize: vertical; }
   font-size: 14px; font-weight: 700; letter-spacing: .04em; padding: 2px 0 8px;
 }
 .character-details > summary::-webkit-details-marker { display: none; }
-.character-details > summary::before { content: "＋"; color: var(--olive-dark); margin-right: 8px; }
-.character-details[open] > summary::before { content: "－"; }
+.character-details > summary::before { content: "▶"; color: var(--olive-dark); font-size: 11px; margin-right: 8px; }
+.character-details[open] > summary::before { content: "▼"; }
 .character-content { padding-top: 10px; }
 .character-role-note { margin: -2px 0 10px; color: var(--muted); font-size: 12px; }
+
+details.style-settings {
+  border: 1px solid var(--line); border-left: 3px solid var(--olive);
+  border-radius: 2px; padding: 13px 15px; margin-top: 8px;
+  background: rgba(228,219,200,.28); transition: background .15s ease;
+}
+details.style-settings[open] { background: rgba(105,116,91,.035); border-color: #c9c1ae; border-left-color: var(--olive); }
+details.style-settings summary { cursor: pointer; list-style: none; font-family: "Yu Gothic", "Meiryo", sans-serif; font-size: 14px; font-weight: 700; color: #414a38; }
+details.style-settings summary::-webkit-details-marker { display: none; }
+details.style-settings summary::before { content: "▶"; color: var(--olive-dark); font-size: 11px; margin-right: 8px; }
+details.style-settings[open] summary::before { content: "▼"; }
+.style-inner { padding-top: 15px; }
+.style-intro { margin: 0 0 3px; }
+.style-description {
+  min-height: 58px; margin: 8px 0 11px; padding: 10px 12px;
+  border-left: 2px solid var(--olive); background: rgba(105,116,91,.07);
+  color: var(--muted); font-size: 12px; line-height: 1.75;
+}
+.style-description strong { display: block; color: var(--ink); font-size: 13px; margin-bottom: 2px; }
+.style-clear {
+  border: 0; background: transparent; color: var(--olive-dark); padding: 3px 0;
+  margin: -4px 0 10px; font-size: 12px; text-decoration: underline;
+  text-underline-offset: 3px; cursor: pointer;
+}
+.style-field[hidden] { display: none; }
+
 details.advanced-settings {
   border: 1px solid var(--line); border-radius: 2px; padding: 13px 15px; margin-top: 8px;
   background: rgba(228,219,200,.28);
 }
 details.advanced-settings { border-color: var(--line); border-left: 3px solid var(--olive); transition: background .15s ease; }
 details.advanced-settings[open] { background: rgba(105,116,91,.035); border-color: #c9c1ae; border-left-color: var(--olive); }
-details.advanced-settings summary { cursor: pointer; font-family: "Yu Gothic", "Meiryo", sans-serif; font-size: 14px; font-weight: 700; color: #414a38; }
+details.advanced-settings summary { cursor: pointer; list-style: none; font-family: "Yu Gothic", "Meiryo", sans-serif; font-size: 14px; font-weight: 700; color: #414a38; }
+details.advanced-settings summary::-webkit-details-marker { display: none; }
+details.advanced-settings summary::before { content: "▶"; color: var(--olive-dark); font-size: 11px; margin-right: 8px; }
+details.advanced-settings[open] summary::before { content: "▼"; }
 .advanced-inner { padding-top: 15px; }
 .toggle-line { display: flex; align-items: center; gap: 9px; margin: 8px 0 4px; }
 .toggle-line input { width: 17px; height: 17px; accent-color: var(--olive); }
@@ -179,8 +208,8 @@ footer {
   font-size: 13px; font-weight: 700; letter-spacing: .02em;
 }
 .usage-details summary::-webkit-details-marker { display: none; }
-.usage-details summary::before { content: "＋"; display: inline-block; margin-right: 8px; color: var(--olive-dark); }
-.usage-details[open] summary::before { content: "－"; }
+.usage-details summary::before { content: "▶"; display: inline-block; margin-right: 8px; color: var(--olive-dark); font-size: 11px; }
+.usage-details[open] summary::before { content: "▼"; }
 .usage-details summary span { color: var(--rust); font-family: var(--font-display); font-size: 25px; font-weight: 600; line-height: 1; letter-spacing: .025em; margin-right: 8px; vertical-align: baseline; }
 .usage-details p { margin: 10px 0 2px 24px; color: var(--muted); font-size: 13px; line-height: 1.8; }
 .usage-details .usage-example-link { margin-top: 7px; }
@@ -211,7 +240,8 @@ footer .footer-x:hover { text-decoration: underline; text-underline-offset: 3px;
   <h2><span>01</span> キャラクター人数</h2>
   <label for="count">生成対象の人数</label>
   <select id="count">
-    <option value="1">1人</option>
+    <option value="0">0人（背景のみ）</option>
+    <option value="1" selected>1人</option>
     <option value="2">2人</option>
     <option value="3">3人</option>
     <option value="4">4人</option>
@@ -225,7 +255,7 @@ footer .footer-x:hover { text-decoration: underline; text-underline-offset: 3px;
 </p>
 </section>
       
-<section>
+<section id="characterSection">
   <h2><span>02</span> キャラクター設定</h2>
   <div id="characters"></div>
 </section>
@@ -284,6 +314,17 @@ footer .footer-x:hover { text-decoration: underline; text-underline-offset: 3px;
     <select id="scope"></select>
     <p class="hint" id="scopeHint"></p>
   </div>
+  <div class="field" id="shapeField">
+    <label for="spaceShape">空間の形状</label>
+    <select id="spaceShape">
+      <option value="auto" selected>おまかせ</option>
+      <option value="cube">立方体</option>
+      <option value="cuboid">直方体</option>
+      <option value="sphere">球体</option>
+      <option value="dome">ドーム</option>
+      <option value="floating">浮遊島</option>
+    </select>
+  </div>
   <div class="field" id="mobField" hidden>
     <div class="toggle-line">
       <input type="checkbox" id="includeMobs">
@@ -315,6 +356,28 @@ footer .footer-x:hover { text-decoration: underline; text-underline-offset: 3px;
       </div>
     </div>
   </details>
+  <details class="style-settings" id="styleSettings" hidden>
+    <summary>空間デザイン <span class="optional-label">任意</span></summary>
+    <div class="style-inner">
+      <div id="styleIntro">
+        <p class="hint style-intro">建築様式：建物外観や壁・床・窓・柱などに反映</p>
+        <p class="hint style-intro">内装デザイン：室内の仕上げや家具・装飾に反映</p>
+      </div>
+      <div class="field style-field" id="architectureField">
+        <label>建築様式 <span class="optional-label">1つ選択</span></label>
+        <div class="style-description" id="architectureDescription" aria-live="polite">タグを選択すると、特徴の説明が表示されます。</div>
+        <div class="tags" id="architectureTags"></div>
+        <button type="button" class="style-clear" id="clearArchitecture">選択を解除</button>
+      </div>
+      <div class="field style-field" id="interiorField">
+        <label>内装テイスト <span class="optional-label">1つ選択</span></label>
+        <div class="style-description" id="interiorDescription" aria-live="polite">タグを選択すると、特徴の説明が表示されます。</div>
+        <div class="tags" id="interiorTags"></div>
+        <button type="button" class="style-clear" id="clearInterior">選択を解除</button>
+      </div>
+      <p class="hint">未選択の場合は、世界観設定や空間の用途からデザインを判断します。</p>
+    </div>
+  </details>
 </section>
 
     <section>
@@ -327,6 +390,11 @@ footer .footer-x:hover { text-decoration: underline; text-underline-offset: 3px;
     <option value="detailed">詳細</option>
   </select>
   <p class="hint" id="detailHint"></p>
+      <div class="toggle-line">
+        <input type="checkbox" id="transparentBackground">
+        <label for="transparentBackground">背景を透過する</label>
+      </div>
+      <p class="hint">※試験的機能です。生成結果によっては、黒背景や市松模様の背景が出力される場合があります。</p>
     </div>
 </section>
 
@@ -435,6 +503,71 @@ const areaTagSets = {
   facility: ["施設全体", "接客スペース", "売場・展示スペース", "オフィス", "研究室", "作業室・工房", "厨房", "診察・施術室", "教室", "バックヤード", "倉庫", "休憩室", "更衣室", "トイレ"]
 };
 
+const styleTagData = {
+  architecture: [
+    {id:"和風", label:"和風", description:"日本の伝統的な住まいに見られる、木を主体とした構造や障子・瓦屋根などを特徴とする建築様式。", prompt:"日本家屋、木造軸組、瓦屋根、障子を特徴とする。"},
+    {id:"中華", label:"中華", description:"反り上がった屋根、朱塗りの柱や梁、格子窓、中庭などを特徴とする中国伝統建築。", prompt:"反り屋根、朱塗りの柱や梁、格子窓、中庭を特徴とする。"},
+    {id:"西洋古典", label:"西洋古典", description:"古代ギリシャ・ローマ建築を源流とする、列柱やペディメント、左右対称の構成を特徴とする様式。", prompt:"列柱、ペディメント、左右対称の整った構成を特徴とする。"},
+    {id:"中世ヨーロッパ", label:"中世ヨーロッパ", description:"石造建築や木骨構造、急勾配の屋根、塔などに見られる中世ヨーロッパの建築様式。", prompt:"石造や木骨構造、急勾配屋根、塔を特徴とする。"},
+    {id:"ゴシック", label:"ゴシック", description:"上方へ伸びる尖頭アーチ、リブ・ヴォールト、高窓など垂直性を強調した建築様式。", prompt:"尖頭アーチ、リブ・ヴォールト天井、高窓、垂直性を強調した構造を特徴とする。"},
+    {id:"バロック・ロココ", label:"バロック・ロココ", description:"曲線的な造形、彫刻、華やかな装飾を多用する、壮麗で装飾性の高い建築様式。", prompt:"曲線的な造形、彫刻、華やかで豊かな装飾を特徴とする。"},
+    {id:"イスラム", label:"イスラム", description:"ドームやアーチ、幾何学模様のタイル装飾などを特徴とするイスラム建築。", prompt:"ドーム、アーチ、幾何学模様のタイル装飾を特徴とする。"},
+    {id:"地中海", label:"地中海", description:"白い壁、テラコッタ、アーチ状の開口部など、温暖な地中海沿岸地域の建築に見られる特徴。", prompt:"白壁、テラコッタ、アーチ状の開口部を特徴とする。"},
+    {id:"ヴィクトリアン", label:"ヴィクトリアン", description:"出窓や小塔、複雑な屋根形状など、装飾性の高い19世紀イギリス風の建築様式。", prompt:"出窓、小塔、複雑な屋根形状、細やかな外装装飾を特徴とする。"},
+    {id:"アール・ヌーヴォー", label:"アール・ヌーヴォー", description:"植物や花を思わせる有機的な曲線、蔓草状の装飾、曲線的な鉄細工やガラスを特徴とする建築様式。", prompt:"植物的な有機曲線、蔓草状の装飾、曲線的な鉄細工やガラスを取り入れる。"},
+    {id:"アール・デコ", label:"アール・デコ", description:"幾何学的な装飾、段状のシルエット、金属や光沢素材を用いた直線的で洗練された様式。", prompt:"幾何学装飾、段状の形態、金属や光沢素材を取り入れる。"},
+    {id:"モダニズム", label:"モダニズム", description:"装飾を抑えた直線的な構成、大きな開口部、ガラスや鉄筋コンクリートを用いる近代建築。", prompt:"装飾を抑えた直線的な構成、大開口、ガラス、鉄筋コンクリートを特徴とする。"},
+    {id:"ブルータリズム", label:"ブルータリズム", description:"打放しコンクリートの質感や、巨大で力強い建築の量塊を前面に出す建築様式。", prompt:"打放しコンクリートの質感、粗い表面、巨大で力強い量塊を特徴とする。"},
+    {id:"ログハウス", label:"ログハウス", description:"丸太を積み上げた壁、太い梁、切妻屋根などを特徴とする木造建築。", prompt:"丸太壁、太い梁、木の構造を見せる切妻屋根を特徴とする。"},
+    {id:"近未来", label:"近未来", description:"流線形の造形、発光ライン、無機質な外装などを用いた未来的な建築デザイン。", prompt:"流線形の造形、発光ライン、無機質な素材や外装を取り入れる。"},
+    {id:"有機建築", label:"有機建築", description:"自然物の形や成長の仕組みを思わせる、曲線的で有機的な構造を特徴とする建築。", prompt:"自然物を思わせる曲線的・有機的な構造や、連続する形態を取り入れる。"},
+    {id:"スチームパンク", label:"スチームパンク", description:"蒸気機関や産業革命期を思わせる、真鍮、配管、歯車、鉄骨などの意匠を取り入れた建築。", prompt:"真鍮、配管、歯車、鉄骨など、蒸気機関や産業機械を思わせる意匠を取り入れる。"},
+    {id:"サイバーパンク", label:"サイバーパンク", description:"高密度な増築、露出した配線や設備、ネオンなどが混在する雑多で過密な未来都市の建築。", prompt:"密集した増築、露出配線、設備の集積、ネオンなどを特徴とする。"},
+    {id:"ファンタジー石造", label:"ファンタジー石造", description:"不規則な石積みや塔、魔法的な装飾などを取り入れた、幻想世界の石造建築。", prompt:"不規則な石積み、塔、幻想的・魔法的な建築装飾を取り入れる。"}
+  ],
+  interior: [
+    {id:"和風", label:"和風", description:"畳、襖、障子、床の間、欄間、木製建具など、日本の伝統的な室内意匠を取り入れる。", prompt:"畳、襖、障子、床の間、欄間、木製建具、漆塗りや和紙など、日本の伝統的な室内意匠を取り入れる。"},
+    {id:"中華", label:"中華", description:"朱や黒、金を基調に、格子、透かし彫り、漆器、装飾的な木製家具を取り入れる中国風の室内デザイン。", prompt:"朱・黒・金を基調に、格子、透かし彫り、漆器、装飾的な木製家具を取り入れる。"},
+    {id:"イスラム", label:"イスラム", description:"幾何学模様のタイル、アラベスク、透かし彫り、色ガラスなどを用いた室内デザイン。", prompt:"幾何学模様のタイル、アラベスク、透かし彫り、色ガラスなどを取り入れる。"},
+    {id:"地中海", label:"地中海", description:"白い塗り壁、テラコッタ、素朴な木家具、陶器や自然素材を用いた明るい室内デザイン。", prompt:"白い塗り壁、テラコッタ、素朴な木家具、陶器や自然素材を取り入れる。"},
+    {id:"マリン", label:"マリン", description:"白・青・ネイビーを基調に、ロープ、船舶金具、流木、ストライプなどを取り入れた室内デザイン。", prompt:"白・青・ネイビーを基調に、ロープ、船舶金具、流木、ストライプなどを取り入れる。"},
+    {id:"アジアンリゾート", label:"アジアンリゾート", description:"濃色木材や籐、天蓋、南国植物などを用いた、熱帯のリゾートを思わせる室内デザイン。", prompt:"濃色木材、籐、天蓋、南国植物を取り入れる。"},
+    {id:"カントリー", label:"カントリー", description:"素朴な木製家具、チェック柄、パッチワーク、手仕事の小物などを用いた温かみのある室内デザイン。", prompt:"素朴な木製家具、チェック柄、パッチワーク、手仕事の小物を取り入れる。"},
+    {id:"ログハウス", label:"ログハウス", description:"丸太や厚い木材、素朴な木製家具、暖炉、手織りの布地などを用いた山小屋風の室内デザイン。", prompt:"丸太や厚い木材、素朴な木製家具、暖炉、手織りの布地などを取り入れる。"},
+    {id:"ナチュラル", label:"ナチュラル", description:"明るい木、布、植物、生成り色を主体とした、自然素材の風合いを活かす室内デザイン。", prompt:"明るい木、布、植物、生成り色を主体とする。"},
+    {id:"北欧", label:"北欧", description:"白壁や淡色木材、簡潔で機能的な家具を用いた、明るく落ち着いた室内デザイン。", prompt:"白壁、淡色木材、簡潔で機能的な家具を主体とする。"},
+    {id:"和モダン", label:"和モダン", description:"木格子や低い家具、間接照明などを組み合わせた、現代的で落ち着いた和の室内デザイン。", prompt:"木格子、低い家具、間接照明を取り入れた現代的な和の設えとする。"},
+    {id:"ジャパンディ", label:"ジャパンディ", description:"和の静謐さと北欧の機能美を組み合わせた、自然素材と余白を大切にする室内デザイン。", prompt:"和の静謐さと北欧の機能美を組み合わせ、自然素材と余白を活かす。"},
+    {id:"ミニマル", label:"ミニマル", description:"家具や装飾を必要最小限に抑え、限定した配色と余白を活かす室内デザイン。", prompt:"家具や装飾を必要最小限に抑え、限定した配色と余白を活かす。"},
+    {id:"モダン", label:"モダン", description:"直線的で機能的な家具、ガラスや金属、抑制された配色を用いた現代的な室内デザイン。", prompt:"直線的で機能的な家具、ガラスや金属、抑制された配色を取り入れる。"},
+    {id:"有機建築", label:"有機建築", description:"自然物を思わせる曲線家具、一体成形の造形、木や石などの自然素材を用いた室内デザイン。", prompt:"自然物を思わせる曲線家具、一体成形の造形、木や石などの自然素材を取り入れる。"},
+    {id:"クラシック", label:"クラシック", description:"モールディングや重厚な家具、シャンデリアなどを用いた、伝統的で格式ある室内デザイン。", prompt:"モールディング、重厚な家具、シャンデリアなどを取り入れる。"},
+    {id:"ヴィクトリアン", label:"ヴィクトリアン", description:"彫刻を施した木製家具、重厚なカーテン、装飾的な壁紙や真鍮金具を用いた室内デザイン。", prompt:"彫刻を施した木製家具、重厚なカーテン、装飾的な壁紙や真鍮金具を取り入れる。"},
+    {id:"ゴシック", label:"ゴシック", description:"尖頭形の家具や濃色木材、装飾的な金属、ステンドグラスなどを用いた重厚な室内デザイン。", prompt:"尖頭形の家具や濃色木材、装飾的な金属、ステンドグラスなどを取り入れる。"},
+    {id:"バロック・ロココ", label:"バロック・ロココ", description:"曲線的な家具、彫刻装飾、金箔、豪華な布地などを多用する華やかな室内デザイン。", prompt:"曲線的な家具、彫刻装飾、金箔、豪華な布地などを取り入れる。"},
+    {id:"アール・ヌーヴォー", label:"アール・ヌーヴォー", description:"植物や花を思わせる曲線家具、蔓草模様、装飾ガラスや曲線的な金属細工を用いる。", prompt:"植物や花を思わせる曲線家具、蔓草模様、装飾ガラスや曲線的な金属細工を取り入れる。"},
+    {id:"アール・デコ", label:"アール・デコ", description:"幾何学模様、左右対称の装飾、光沢のある石材や金属を用いた洗練された室内デザイン。", prompt:"幾何学模様、左右対称の装飾、光沢のある石材や金属を取り入れる。"},
+    {id:"大正ロマン", label:"大正ロマン", description:"和洋折衷の家具や意匠、ステンドグラス、装飾タイルなどを組み合わせた室内デザイン。", prompt:"和洋折衷の家具や意匠、ステンドグラス、装飾タイルを取り入れる。"},
+    {id:"昭和レトロ", label:"昭和レトロ", description:"木目、型板ガラス、柄物、吊り照明など、昭和期の生活空間を思わせる室内デザイン。", prompt:"木目、型板ガラス、柄物、吊り照明などを取り入れる。"},
+    {id:"ミッドセンチュリー", label:"ミッドセンチュリー", description:"成形合板や曲線的な家具、幾何学模様などを用いた20世紀中頃のモダンな室内デザイン。", prompt:"成形合板、曲線的な家具、幾何学模様を取り入れる。"},
+    {id:"ヴィンテージ", label:"ヴィンテージ", description:"使い込まれた木や革、古道具など、経年変化や味わいのある素材を活かす室内デザイン。", prompt:"経年した木材や革、古道具など、使い込まれた素材を取り入れる。"},
+    {id:"ダークアカデミア", label:"ダークアカデミア", description:"古書、濃色木材、革、真鍮などを用いた、書斎や古い学術施設を思わせる室内デザイン。", prompt:"古書、濃色木材、革、真鍮などを取り入れ、落ち着いた重厚感を出す。"},
+    {id:"ロマンティック", label:"ロマンティック", description:"淡い色彩、レース、花柄、曲線的な家具などを用いた柔らかく装飾的な室内デザイン。", prompt:"淡色、レース、花柄、曲線的な家具を取り入れる。"},
+    {id:"ラグジュアリー", label:"ラグジュアリー", description:"大理石、ベルベット、金属装飾などを用いた、上質で華やかな室内デザイン。", prompt:"大理石、ベルベット、金属装飾など上質な素材を取り入れる。"},
+    {id:"ボヘミアン", label:"ボヘミアン", description:"民族調の織物、籐、植物、多彩な色柄を自由に組み合わせた室内デザイン。", prompt:"民族調の織物、籐、植物、多彩な色柄を組み合わせる。"},
+    {id:"ポップ", label:"ポップ", description:"ビビッドな色彩、丸みのある造形、図形柄などを用いた明るく遊び心のある室内デザイン。", prompt:"ビビッドな色彩、丸みのある造形、図形柄を取り入れる。"},
+    {id:"マキシマリズム", label:"マキシマリズム", description:"多様な柄や色、装飾品を高密度に組み合わせた、豊かで情報量の多い室内デザイン。", prompt:"多様な柄や色、装飾品を高密度に組み合わせる。"},
+    {id:"カフェ風", label:"カフェ風", description:"木製カウンター、ペンダントライト、オープン棚、黒板、店舗什器などを用いた居心地のよい室内デザイン。", prompt:"木製カウンター、ペンダントライト、オープン棚、黒板、店舗什器などを取り入れる。"},
+    {id:"ダイナー", label:"ダイナー", description:"赤やターコイズのビニール張りブース、クロームの縁取り、チェック柄の床、ネオン看板やジュークボックスを取り入れたアメリカンダイナー風の室内デザイン。", prompt:"赤やターコイズのビニール張りブース、クロームの縁取り、チェック柄の床、ネオン看板、ジュークボックス、長いカウンターなどを取り入れ、アメリカンダイナー風にする。"},
+    {id:"インダストリアル", label:"インダストリアル", description:"鉄、レンガ、露出配管、古材など、工場や作業場を思わせる素材を活かした室内デザイン。", prompt:"鉄、レンガ、露出配管、古材など工業的な素材を取り入れる。"},
+    {id:"ブルータリズム", label:"ブルータリズム", description:"コンクリートや粗い素材感、量塊感のある家具、無骨で簡潔な造形を活かす室内デザイン。", prompt:"コンクリートや粗い素材感、量塊感のある家具、無骨で簡潔な造形を取り入れる。"},
+    {id:"スチームパンク", label:"スチームパンク", description:"真鍮、歯車、計器、配管、革張り家具など、機械仕掛けを思わせる室内デザイン。", prompt:"真鍮、歯車、計器、配管、革張り家具など、機械仕掛けを思わせる意匠を取り入れる。"},
+    {id:"サイバーパンク", label:"サイバーパンク", description:"ネオン、露出配線、電子機器、異素材の寄せ集めなどを用いた高密度で雑多な室内デザイン。", prompt:"ネオン、露出配線、電子機器、異素材の寄せ集めなどを取り入れる。"},
+    {id:"近未来", label:"近未来", description:"曲面パネル、発光する家具や照明、スマート設備、無機質な素材を用いた未来的な室内デザイン。", prompt:"曲面パネル、発光する家具や照明、スマート設備、無機質な素材を取り入れる。"},
+    {id:"ファンタジー", label:"ファンタジー", description:"魔導書、薬瓶、魔法道具、幻想的な照明、異世界風の家具などを取り入れた幻想的な室内デザイン。", prompt:"魔導書、薬瓶、魔法道具、幻想的な照明、異世界風の家具などを取り入れる。"}
+  ]
+};
+
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
 }
@@ -482,7 +615,10 @@ function renderCharacters(data = []) {
   }
 }
 function updateCountNote() {
-  document.getElementById("countNote").style.display = Number(count.value) >= 7 ? "block" : "none";
+  const n = Number(count.value);
+  document.getElementById("countNote").style.display = n >= 7 ? "block" : "none";
+  const section = document.getElementById("characterSection");
+  if (section) section.style.display = n === 0 ? "none" : "";
 }
 function renderAreaTags(category, selected = []) {
   const container = document.getElementById("areaTags");
@@ -508,6 +644,70 @@ function renderAreaTags(category, selected = []) {
     });
   });
 }
+function renderStyleTagGroup(type, selectedId = "") {
+  const container = document.getElementById(type === "architecture" ? "architectureTags" : "interiorTags");
+  const description = document.getElementById(type === "architecture" ? "architectureDescription" : "interiorDescription");
+  const data = styleTagData[type];
+  container.innerHTML = "";
+  data.forEach(item => {
+    const label = document.createElement("label"); label.className = "tag";
+    const input = document.createElement("input");
+    input.type = "checkbox"; input.value = item.id; input.checked = item.id === selectedId;
+    const span = document.createElement("span"); span.textContent = item.label;
+    label.append(input, span); container.appendChild(label);
+    input.addEventListener("change", () => {
+      if (input.checked) {
+        container.querySelectorAll('input[type="checkbox"]').forEach(other => {
+          if (other !== input) other.checked = false;
+        });
+        description.innerHTML = `<strong>${escapeHtml(item.label)}</strong>${escapeHtml(item.description)}`;
+      } else {
+        description.textContent = "タグを選択すると、特徴の説明が表示されます。";
+      }
+    });
+  });
+  const selected = data.find(item => item.id === selectedId);
+  description.innerHTML = selected
+    ? `<strong>${escapeHtml(selected.label)}</strong>${escapeHtml(selected.description)}`
+    : "タグを選択すると、特徴の説明が表示されます。";
+}
+function renderStyleSettings(category, selected = {}) {
+  const architectureField = document.getElementById("architectureField");
+  const interiorField = document.getElementById("interiorField");
+  const showArchitecture = ["residential", "facility", "outdoor"].includes(category);
+  const showInterior = ["residential", "facility"].includes(category);
+  document.getElementById("styleSettings").hidden = !showArchitecture && !showInterior;
+  document.getElementById("styleIntro").hidden = category === "outdoor";
+  architectureField.hidden = !showArchitecture;
+  interiorField.hidden = !showInterior;
+  renderStyleTagGroup("architecture", selected.architecture || "");
+  renderStyleTagGroup("interior", selected.interior || "");
+}
+function selectedStyleTag(type) {
+  const checked = document.querySelector(`#${type === "architecture" ? "architectureTags" : "interiorTags"} input:checked`);
+  return checked ? checked.value : "";
+}
+document.getElementById("clearArchitecture").addEventListener("click", () => renderStyleTagGroup("architecture", ""));
+document.getElementById("clearInterior").addEventListener("click", () => renderStyleTagGroup("interior", ""));
+
+function updateShapeOptions() {
+  const category = categorySelect.value;
+  const scope = scopeSelect.value;
+  const wideScope = ["whole", "local", "wide"].includes(scope);
+  const showCurved = ["outdoor", "special"].includes(category) ||
+    (["residential", "facility"].includes(category) && wideScope);
+  const select = document.getElementById("spaceShape");
+  [...select.options].forEach(option => {
+    if (["sphere", "dome", "floating"].includes(option.value)) {
+      option.hidden = !showCurved;
+      option.disabled = !showCurved;
+    }
+  });
+  if (!showCurved && ["sphere", "dome", "floating"].includes(select.value)) {
+    select.value = "auto";
+  }
+}
+
 function renderCategory(category, selectedTags = [], settings = {}) {
   const config = categoryConfig[category] || categoryConfig.residential;
   purposeTags.innerHTML = "";
@@ -547,7 +747,8 @@ function renderCategory(category, selectedTags = [], settings = {}) {
 }
 
 count.addEventListener("change", () => { renderCharacters(); updateCountNote(); });
-categorySelect.addEventListener("change", () => { renderCategory(categorySelect.value); updateDetailHint(categorySelect.value); });
+categorySelect.addEventListener("change", () => { renderCategory(categorySelect.value); renderStyleSettings(categorySelect.value, { architecture: selectedStyleTag("architecture"), interior: selectedStyleTag("interior") }); updateDetailHint(categorySelect.value); updateShapeOptions(); });
+scopeSelect.addEventListener("change", updateShapeOptions);
 document.getElementById("detailLevel").addEventListener("change", () => updateDetailHint(categorySelect.value));
 
 function checkedValues(container) {
@@ -567,8 +768,11 @@ function getData() {
     purposeTags: checkedValues("purposeTags"),
     purpose: document.getElementById("purpose").value,
     scope: scopeSelect.value,
+    spaceShape: document.getElementById("spaceShape").value,
     detailLevel: document.getElementById("detailLevel").value,
+    transparentBackground: document.getElementById("transparentBackground").checked,
     includeMobs: ["facility","outdoor","special"].includes(category) && document.getElementById("includeMobs").checked,
+    styles: { architecture: selectedStyleTag("architecture"), interior: selectedStyleTag("interior") },
     advanced: ["residential","facility"].includes(category) ? {
       scale: document.getElementById("scaleSetting").value,
       areas: checkedValues("areaTags"),
@@ -618,19 +822,67 @@ function makePrompt(d) {
         ? (d.spaceCategory === "residential" ? "住居全体の各区画を描写する。住居形態に整合する間取りとし、各部屋の位置関係・生活動線が分かる構図にする。" : "施設全体の各区画を描写する。施設規模に整合する区画構成とし、各区画の位置関係・業務動線が分かる構図にする。")
         : `今回の画像には「${chosen.join("」「")}」のみを描写対象として含める。住居・施設全体の規模や構成は背景設定として維持し、選択されていない部屋・区画は画像の独立した空間として描写しない。選択区画の内部に必要な家具・設備・収納は適切に配置する。`;
     }
-    const levelNames = {auto:"おまかせ（キャラクター設定・用途から推定）", minimum:"最低限・質素", ordinary:"一般的・標準的", comfortable:"余裕あり・快適", wealthy:"裕福・高水準"};
+    const levelNames = {auto: d.count === 0 ? "おまかせ（世界観設定・用途から推定）" : "おまかせ（キャラクター設定・用途から推定）", minimum:"最低限・質素", ordinary:"一般的・標準的", comfortable:"余裕あり・快適", wealthy:"裕福・高水準"};
     levelText = `\n${d.spaceCategory === "residential" ? "経済・居住水準" : "設備・内装水準"}：${levelNames[advanced.livingLevel] || levelNames.auto}`;
   }
+  const architectureTag = styleTagData.architecture.find(x => x.id === d.styles?.architecture);
+  const interiorTag = styleTagData.interior.find(x => x.id === d.styles?.interior);
+  const styleInstructions = [
+    architectureTag
+      ? `建築様式：${architectureTag.label}（${architectureTag.prompt}）建物の構造・意匠に反映する。外観を描写する場合は外部の形状や装飾に、内部を描写する場合は壁・床・天井・窓・扉・柱・建具など、描写範囲内で確認できる建築意匠に反映する。描写範囲に含まれない外観や屋根などを、様式表現のために無理に画面へ追加しない。`
+      : "",
+    interiorTag
+      ? `内装テイスト：${interiorTag.label}（${interiorTag.prompt}）室内の仕上げ・家具・照明・装飾に反映する。`
+      : ""
+  ].filter(Boolean).join("\n");
   const zoneInstruction = ["職業、仕事、趣味、特技に由来する設備や道具は、その活動に適した専用スペースへ配置する。", "寝室や居住スペースを、根拠なく作業場・工房・店舗・厨房などとして代用しない。", "複数の用途や活動がある場合は、必要に応じて空間を適切に区分し、それぞれに専用の設備と動線を設ける。", "各スペースは用途に合った広さと設備を持たせ、生活空間と作業空間の機能を混同しない。"].join("\n");
-  const characterPlacement = d.count === 1
-    ? "対象キャラクター1人を、2〜3頭身程度のSDキャラクターとして空間内に配置する。対象キャラクター本人を主要な存在として描写する。"
+  const characterPlacement = d.count === 0
+    ? "対象キャラクターは配置しない。空間・建築・設備・地形・背景そのものを主題として描写する。"
+    : d.count === 1
+      ? "対象キャラクター1人を、2〜3頭身程度のSDキャラクターとして空間内に配置する。対象キャラクター本人を主要な存在として描写する。"
     : d.count >= 7
       ? `${d.count}人の対象キャラクターを配置する。入力順で最初の6人（キャラクターA〜F）は主要キャラクターとして、2〜3頭身程度のSDキャラクターで描写する。7人目以降（キャラクターG・H）は背景キャラクターとして扱い、小さめのサイズで空間内に自然に配置する。背景キャラクターも設定上の外見的特徴を維持する。`
       : `${d.count}人の対象キャラクター全員を、2〜3頭身程度のSDキャラクターとして空間内に配置する。指定人数と同数のキャラクターを、それぞれ識別可能な状態で描写する。全員を主要キャラクターとして扱う。`;
-  const mobInstruction = d.includeMobs ? "\n対象キャラクター以外に、空間の用途に応じたスタッフ、来客、通行人、住民などのモブを必要な範囲で配置する。モブは対象キャラクターより目立たせず、空間の自然な利用状況を補助する。" : "\n入力された対象キャラクターを中心に描写し、追加の人物は配置しない。";
-  return `# キャラクター関連空間・立体箱庭生成プロンプト
+  const shapeInstructions = {
+    cube: `## 空間の形状
+空間全体を立方体の範囲に収める。縦・横・高さの寸法を均等にし、内部の構造や配置も立方体の空間に適合させる。
+外形のためだけに用途に不要な壁、床、天井、地面を追加せず、用途に必要な構造だけで空間を成立させる。部屋などの内部空間は床と壁を基本とし、天井は原則として設けず、内部を見渡せる開放面を確保する。ただし用途上必要な場合は天井や屋根を設ける。
+すべての構成要素を立方体の範囲内に収め、空間全体がひとつの立体模型として成立するように描写する。`,
+    cuboid: `## 空間の形状
+空間全体を直方体の範囲に収める。用途や構成要素に応じて縦・横・高さの比率を調整し、内部の構造や配置もその形状に適合させる。
+外形のためだけに用途に不要な壁、床、天井、地面を追加せず、用途に必要な構造だけで空間を成立させる。部屋などの内部空間は床と壁を基本とし、天井は原則として設けず、内部を見渡せる開放面を確保する。ただし用途上必要な場合は天井や屋根を設ける。
+すべての構成要素を直方体の範囲内に収め、空間全体がひとつの立体模型として成立するように描写する。`,
+    sphere: `## 空間の形状
+箱庭の地面・地形は半球状の立体として切り出す。上部に地形を配置し、地面の下部は丸みを帯びた半球状の土壌・岩盤の塊として形成する。地面の側面や底面も模型の一部として描写する。
+地上の地形や構造物も、全体として球体の内部に収まるよう配置する。ただし、建築物や樹木など個々の構造物を球面に沿って湾曲・変形させる必要はなく、自然な形状を維持する。
+透明な外殻、ガラス球、ケース、台座などは設けない。`,
+    dome: `## 空間の形状
+箱庭の地面・地形は、円形の外周と水平な断面を持つ円柱状の土壌・岩盤として切り出す。地面の側面や底面も模型の一部として描写する。
+地上の地形や構造物は、全体として半球状のドーム範囲に収まるよう配置する。ただし、建築物や樹木など個々の構造物を曲面に沿って湾曲・変形させる必要はなく、自然な形状を維持する。
+透明な外殻、ガラスドーム、ケース、台座などは設けない。`,
+    floating: `## 空間の形状
+地面は空中に浮かぶ島状の立体として切り出す。地表の外周から側面、底面にかけて岩盤や土壌の断面を露出させ、周囲や底面が地面に接していない浮遊状態とする。
+道路や河川など、外周の外へ続く構造は不自然に途切れさせず、外部へ続く、流れ落ちる、下方を通過するなど、対象の性質に応じて自然に処理する。`
+  };
+  const shapeInstruction = shapeInstructions[d.spaceShape] || "";
+  const transparencyInstruction = d.transparentBackground
+    ? `## 背景透過
+箱庭本体（地形、建築物、植生、水域、設備、家具、配置物、キャラクターなど）は、欠落や省略をせず、ひとつの完成した立体箱庭としてすべて描画する。
+透過するのは箱庭本体の外側にある背景領域のみとする。箱庭本体そのものを背景と誤認して消去したり、キャラクターだけを残して箱庭を省略したりしない。
+箱庭本体の外周に沿って切り抜き、周囲はアルファチャンネルによる完全な透明領域とする。黒・白などの単色背景や、市松模様・チェッカー模様で透明領域を代用しない。透明な背景を持つPNG画像として出力する。`
+    : "";
+  const mobInstruction = d.includeMobs
+    ? (d.count === 0
+        ? "対象キャラクターは存在しない。空間の用途に応じたスタッフ、利用者、来客、通行人、住民などのモブを必要な範囲で配置する。モブは2〜3頭身程度のSDキャラクターとして、箱庭の縮尺に合わせたミニチュアフィギュア状に描写する。空間内で設備を操作する、作業する、資料を探す、移動するなど、用途に即した自然な動作をさせる。モブは空間の自然な利用状況を補助し、特定の主役として目立たせない。"
+        : "\n対象キャラクター以外に、空間の用途に応じたスタッフ、来客、通行人、住民などのモブを必要な範囲で配置する。モブは対象キャラクターより目立たせず、空間の自然な利用状況を補助する。")
+    : (d.count === 0
+        ? "\n人物・人型キャラクター・モブを一切配置しない。人物のいない空間のみを描写する。"
+        : "\n入力された対象キャラクターを中心に描写し、追加の人物は配置しない。");
+  return `# ${d.count === 0 ? "立体箱庭生成プロンプト" : "キャラクター関連空間・立体箱庭生成プロンプト"}
 
-入力されたキャラクター設定と世界観設定を分析し、指定された用途に適した空間を立体的なミニチュア箱庭として視覚化する。
+${d.count === 0
+    ? "入力された世界観設定を分析し、指定された用途に適した空間を立体的なミニチュア箱庭として視覚化する。"
+    : "入力されたキャラクター設定と世界観設定を分析し、指定された用途に適した空間を立体的なミニチュア箱庭として視覚化する。"}
 
 ## 基本コンセプト
 ${detailInstruction}
@@ -639,13 +891,13 @@ ${categoryInstruction}
 ${structuralInstruction}
 斜め上方から空間全体を見渡せる構図とする。
 
-## キャラクター設定の分析
+${d.count > 0 ? `## キャラクター設定の分析
 ${people}
 
 キャラクターの性格、職業、趣味、経済状況、生活習慣、身体的特徴、関係性などを分析し、空間の構造、設備、家具、物品、使い方に反映する。
 設定にない部分は合理的な範囲で補完する。根拠のない豪華な設備や装飾を追加しない。
 
-## 世界観設定
+` : ""}## 世界観設定
 タグ：${d.worldTags.join("、") || "指定なし"}
 補足：${d.world || "指定なし"}
 
@@ -655,39 +907,36 @@ ${people}
 ## 今回作成するもの
 空間カテゴリ：${({residential:"居住空間",facility:"施設・店舗",outdoor:"街・屋外空間",special:"自然・特殊空間"})[d.spaceCategory]}
 用途・種類：${d.purposeTags.join("、") || "指定なし"}
-具体的な指定：${d.purpose.trim() || "キャラクター設定と空間カテゴリから適切に判断する"}${scaleText}${areasText}${levelText}
+具体的な指定：${d.purpose.trim() || (d.count === 0 ? "世界観設定と空間カテゴリから適切に判断する" : "キャラクター設定と空間カテゴリから適切に判断する")}${scaleText}${areasText}${levelText}
 
-指定された用途を最優先し、必要な構造、家具、設備、動線、地形、植栽、装飾を設計する。
+${styleInstructions ? `${styleInstructions}\n\n` : ""}指定された用途を最優先し、必要な構造、家具、設備、動線、地形、植栽、装飾を設計する。
 用途に不要な設備を機械的に追加しない。
 各要素の数と描写密度は選択した詳細度に従う。空いた場所を小物や装飾で埋めず、主要な形と配置が読み取れる余白を残す。
 
 ## 空間の区分と設備配置
 ${zoneInstruction}
-キャラクターの身体的特徴や種族特性に必要な設備は、無理のない位置と構造で設ける。
+${d.count > 0 ? "キャラクターの身体的特徴や種族特性に必要な設備は、無理のない位置と構造で設ける。" : ""}
 
 ## 描写範囲
 ${scopeText}
 
-## キャラクターの配置
+${shapeInstruction ? `${shapeInstruction}\n\n` : ""}## ${d.count === 0 ? "人物の配置" : "キャラクターの配置"}
 ${characterPlacement}
-添付された参考画像をもとに、髪型、髪色、目の色、体格、種族的特徴、服装などの識別要素を維持する。
-キャラクターは箱庭の縮尺に合わせたミニチュアフィギュアとし、空間の用途に沿った自然な日常動作をしている様子を描く。
+${d.count > 0 ? "添付された参考画像をもとに、髪型、髪色、目の色、体格、種族的特徴、服装などの識別要素を維持する。\nキャラクターは箱庭の縮尺に合わせたミニチュアフィギュアとし、空間の用途に沿った自然な日常動作をしている様子を描く。" : ""}
 ${d.count > 1 ? "各キャラクターの個性と関係性を反映し、個人領域と共有領域を適切に設計する。主要キャラクターの視認性を優先し、全員が同じ空間に自然に存在するよう配置する。" : ""}${mobInstruction}
 
-## 描画スタイル
-キャラクターと背景の描画密度、デフォルメの度合いを統一する。
-背景も写実的な建築パースではなく、同じ世界に存在するミニチュア模型として表現する。
+${transparencyInstruction ? `${transparencyInstruction}\n\n` : ""}## 描画スタイル
+${d.count > 0 ? "キャラクターと背景の描画密度、デフォルメの度合いを統一する。\n" : ""}背景も写実的な建築パースではなく、同じ世界に存在するミニチュア模型として表現する。
 空間を構成する建築物、自然物、設備、家具などは、用途や形状が分かるよう整理して描写する。
 縮尺を統一し、空間構造とその使い方が直感的に理解できるようにする。
 
 ## 品質・禁止事項
 空間全体を一枚の画像に収める。
 空間を構成する要素や動線に矛盾を生じさせない。
-キャラクターを空間外の立ち絵にしない。
-文字、タイトル、説明文、ロゴ、透かし、寸法表記、UIを追加しない。
+${d.count > 0 ? "キャラクターを空間外の立ち絵にしない。\n" : ""}文字、タイトル、説明文、ロゴ、透かし、寸法表記、UIを追加しない。
 
 ## 最終出力
-キャラクターの個性と世界観が自然に反映された、完成度の高い立体箱庭のビジュアルを一枚生成する。
+${d.count === 0 ? "世界観が自然に反映された、完成度の高い立体箱庭のビジュアルを一枚生成する。" : "キャラクターの個性と世界観が自然に反映された、完成度の高い立体箱庭のビジュアルを一枚生成する。"}
 建築模型としての分かりやすさと、ミニチュアジオラマとしての魅力を両立させる。`;
 }
 
@@ -718,7 +967,7 @@ document.getElementById("jsonFile").addEventListener("change", async e => {
   try {
     const d = JSON.parse(await file.text());
     if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("invalid JSON structure");
-    count.value = String(Math.min(8, Math.max(1, Number(d.count) || 1)));
+    count.value = String(Math.min(8, Math.max(0, Number.isFinite(Number(d.count)) ? Number(d.count) : 1)));
     renderCharacters(Array.isArray(d.characters) ? d.characters : []);
     document.querySelectorAll("#worldTags input").forEach(x => x.checked = false);
     (Array.isArray(d.worldTags) ? d.worldTags : []).forEach(v => {
@@ -729,12 +978,16 @@ document.getElementById("jsonFile").addEventListener("change", async e => {
     const category = validCategories.includes(d.spaceCategory) ? d.spaceCategory : "residential";
     categorySelect.value = category;
     renderCategory(category, Array.isArray(d.purposeTags) ? d.purposeTags : [], { includeMobs: d.includeMobs, areas: Array.isArray(d.advanced?.areas) ? d.advanced.areas : [], scale: d.advanced?.scale, livingLevel: d.advanced?.livingLevel });
+    renderStyleSettings(category, { architecture: d.styles?.architecture || "", interior: d.styles?.interior || "" });
     document.getElementById("purpose").value = typeof d.purpose === "string" ? d.purpose : "";
     document.getElementById("detailLevel").value = ["simple","standard","detailed"].includes(d.detailLevel) ? d.detailLevel : "standard";
+    document.getElementById("transparentBackground").checked = d.transparentBackground === true;
     // Old backups used environment radio values. Convert them to the new category-specific scope.
     const legacyScope = d.scope || (d.environment === "建物内部＋周辺環境" ? "whole" : "interior");
     const validScopes = categoryConfig[category].scopes.map(x => x[0]);
     scopeSelect.value = validScopes.includes(legacyScope) ? legacyScope : validScopes[0];
+    document.getElementById("spaceShape").value = ["auto","cube","cuboid","sphere","dome","floating"].includes(d.spaceShape) ? d.spaceShape : "auto";
+    updateShapeOptions();
     updateCountNote();
     updateDetailHint(category);
     document.getElementById("output").value = "";
@@ -748,7 +1001,9 @@ document.getElementById("jsonFile").addEventListener("change", async e => {
 
 renderCharacters();
 renderCategory(categorySelect.value);
+renderStyleSettings(categorySelect.value);
 updateDetailHint(categorySelect.value);
+updateShapeOptions();
 updateCountNote();
 </script>
 </body>
