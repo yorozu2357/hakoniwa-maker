@@ -825,8 +825,14 @@ function makePrompt(d) {
     const levelNames = {auto: d.count === 0 ? "おまかせ（世界観設定・用途から推定）" : "おまかせ（キャラクター設定・用途から推定）", minimum:"最低限・質素", ordinary:"一般的・標準的", comfortable:"余裕あり・快適", wealthy:"裕福・高水準"};
     levelText = `\n${d.spaceCategory === "residential" ? "経済・居住水準" : "設備・内装水準"}：${levelNames[advanced.livingLevel] || levelNames.auto}`;
   }
-  const architectureTag = styleTagData.architecture.find(x => x.id === d.styles?.architecture);
-  const interiorTag = styleTagData.interior.find(x => x.id === d.styles?.interior);
+  const canUseArchitecturalStyles = ["residential", "facility", "outdoor"].includes(d.spaceCategory);
+  const canUseInteriorStyles = ["residential", "facility"].includes(d.spaceCategory);
+  const architectureTag = canUseArchitecturalStyles
+    ? styleTagData.architecture.find(x => x.id === d.styles?.architecture)
+    : null;
+  const interiorTag = canUseInteriorStyles
+    ? styleTagData.interior.find(x => x.id === d.styles?.interior)
+    : null;
   const styleInstructions = [
     architectureTag
       ? `建築様式：${architectureTag.label}（${architectureTag.prompt}）建物の構造・意匠に反映する。外観を描写する場合は外部の形状や装飾に、内部を描写する場合は壁・床・天井・窓・扉・柱・建具など、描写範囲内で確認できる建築意匠に反映する。描写範囲に含まれない外観や屋根などを、様式表現のために無理に画面へ追加しない。`
