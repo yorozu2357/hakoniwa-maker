@@ -4,7 +4,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>箱庭メーカー v1.1</title>
+<title>箱庭メーカー v1.2</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Zen+Old+Mincho:wght@400;500;600&display=swap');
 :root {
@@ -186,6 +186,12 @@ button {
   box-shadow: 0 -3px 12px rgba(61,52,38,.10); backdrop-filter: blur(5px);
 }
 .fixed-generate button { min-width: 220px; }
+.reset-button {
+  position: absolute; left: 16px; top: 50%; transform: translateY(-50%);
+  background: transparent; color: var(--rust); border-color: var(--rust);
+  padding: 9px 12px; font-size: 12px;
+}
+.reset-button:hover { background: rgba(139,82,59,.07); }
 body { padding-bottom: 76px; }
 #output { min-height: 260px; background: #f1ecdf; white-space: pre-wrap; }
 footer {
@@ -196,6 +202,9 @@ footer {
   main { margin-top: 18px; padding: 0 11px 42px; }
   section { padding: 15px 13px 13px; margin-bottom: 11px; }
   header { padding: 35px 12px 23px; } header h1 { font-size: 26px; letter-spacing: .12em; } h2 { font-size: 15px; }
+  .fixed-generate { justify-content: space-between; gap: 8px; padding-left: 10px; padding-right: 10px; }
+  .fixed-generate .reset-button { position: static; transform: none; flex: 0 0 auto; padding: 9px 10px; }
+  .fixed-generate #generateFixed { min-width: 0; flex: 1 1 auto; padding-left: 10px; padding-right: 10px; }
 }
 
 .usage-section { padding: 0; margin-bottom: 19px; background: transparent; border: 0; box-shadow: none; }
@@ -298,7 +307,16 @@ footer .footer-x:hover { text-decoration: underline; text-underline-offset: 3px;
       <option value="facility">施設・店舗</option>
       <option value="outdoor">街・屋外空間</option>
       <option value="special">自然・特殊空間</option>
+      <option value="vehicle">乗り物</option>
     </select>
+  </div>
+  <div class="field" id="vehicleTypeField" hidden>
+    <label>乗り物の種類 <span class="optional-label">必須・単独選択</span></label>
+    <div class="tags" id="vehicleTypeTags" role="radiogroup" aria-label="乗り物の種類"></div>
+  </div>
+  <div class="field" id="vehicleSubtypeField" hidden>
+    <label for="vehicleSubtype">もっと細かい乗り物の種類 <span class="optional-label">任意選択・単独選択</span></label>
+    <select id="vehicleSubtype"></select>
   </div>
   <div class="field">
     <label>用途・空間の種類 <span class="optional-label">任意選択・複数可</span></label>
@@ -330,7 +348,7 @@ footer .footer-x:hover { text-decoration: underline; text-underline-offset: 3px;
       <input type="checkbox" id="includeMobs">
       <label for="includeMobs">モブキャラクターを配置する</label>
     </div>
-    <p class="hint">スタッフ、来客、通行人、周辺住民などを必要に応じて配置する。</p>
+    <p class="hint" id="mobHint">スタッフ、来客、通行人、周辺住民などを必要に応じて配置する。</p>
   </div>
   <details class="advanced-settings" id="advancedSettings" hidden>
     <summary>規模・部屋構成などの詳細設定 <span class="optional-label">任意</span></summary>
@@ -415,6 +433,7 @@ footer .footer-x:hover { text-decoration: underline; text-underline-offset: 3px;
 </main>
 
 <div class="fixed-generate">
+  <button class="reset-button" id="resetAll" type="button">入力内容をリセット</button>
   <button class="primary" id="generateFixed" type="button">プロンプトを生成する</button>
 </div>
 
@@ -427,6 +446,7 @@ const count = document.getElementById("count");
 const characters = document.getElementById("characters");
 const categorySelect = document.getElementById("spaceCategory");
 const purposeTags = document.getElementById("purposeTags");
+
 const scopeSelect = document.getElementById("scope");
 
 const detailConfig = {
@@ -449,12 +469,21 @@ const detailConfig = {
     simple: "簡潔：地形の大きな起伏と、主要な岩場・水域・植生を少数の大きなまとまりで構成する。岩や植物を細かく増やさず、岩肌の模様、苔、落ち葉、個々の葉や小石は描かない。",
     standard: "標準：地形の起伏、主要な岩や水の流れ、植生のまとまりを適度な数で配置する。個々の岩・草木・小石を一つずつ描き分けず、表面模様や細かな自然物は省く。",
     detailed: "詳細：地形、岩石、水域、植生の種類と配置を描写する。質感や侵食・堆積の痕跡は環境を特徴づける箇所に限定し、地面や植生全体を細密に埋め尽くさない。"
+  },
+  vehicle: {
+    simple: "簡潔：乗り物として認識できる基本的な外形・構造と、選択した空間の主要設備を少数配置する。細かな設備、備品、装飾、機構の部品は省略する。",
+    standard: "標準：選択した空間の構造、座席配置、窓、扉、主要設備、用途を伝える代表的な備品を適度な数だけ配置する。細かな部品、操作盤の個々の表示、収納内部、表面模様は省略する。",
+    detailed: "詳細：選択した空間の構造、座席・収納・操作設備の配置、用途に応じた備品や機能的な細部を描写する。細部は空間の用途や使い方を理解するために必要な箇所に限定し、全ての設備や部品を均等に描き込まない。"
   }
 };
 
 function updateDetailHint(category) {
   const level = document.getElementById("detailLevel").value;
-  const descriptions = {
+  const descriptions = category === "vehicle" ? {
+    simple: "乗り物の基本構造と主要設備を中心に。細かな部品は省略。",
+    standard: "選択した空間の構造・設備・備品をバランスよく描写。",
+    detailed: "設備の構造・配置・用途に関わる細部まで描写。"
+  } : {
     simple: "大きな形と配置を中心に。細かな物は省略。",
     standard: "家具・設備・素材をバランスよく描写。",
     detailed: "構造・質感・使われた痕跡まで描写。"
@@ -476,7 +505,7 @@ const categoryConfig = {
   },
   facility: {
     hint: "施設の機能や業態に合うものを選択。",
-    tags: ["職場", "店舗", "飲食店", "教室", "研究室", "医療・施術施設", "工房・作業場", "公共施設", "交流拠点", "秘密基地", "その他の施設"],
+    tags: ["職場", "店舗", "飲食店", "旅館", "高級ホテル", "ビジネスホテル", "リゾートホテル", "教室", "研究室", "医療・施術施設", "工房・作業場", "公共施設", "交流拠点", "秘密基地", "その他の施設"],
     scopes: [["interior", "施設内部を中心に描写"], ["whole", "建物全体と周辺環境を描写"]],
     scopeHint: "店内・作業場の構成が主題なら「内部」、建物外観や入口周辺も必要なら「建物全体」。",
     scaleLabel: "施設規模・形態",
@@ -496,7 +525,130 @@ const categoryConfig = {
     tags: ["森林", "山岳", "草原", "湿地", "河川・滝", "海・水中", "洞窟", "雪原", "火山", "砂漠", "砂浜", "遺跡", "その他の自然・特殊空間"],
     scopes: [["local", "場所全体と周辺環境を描写"], ["wide", "地形・環境の広がりまで描写"]],
     scopeHint: "地形・植生・地質・水域・気象など、環境そのものを主題にする。"
+  },
+  vehicle: {
+    hint: "乗り物の種類と必要に応じた詳細種類を選択。用途・空間タグは大型の乗り物で必要に応じて選択できる。",
+    tags: [],
+    scopes: [["vehicle-whole", "乗り物全体と周辺環境を描写"], ["vehicle-space", "選択した空間を中心に描写"]],
+    scopeHint: "全体を見せる場合は「乗り物全体」、客室・運転席・甲板など特定の空間を拡大したい場合は「選択した空間」を選ぶ。"
   }
+};
+const vehicleTypeOptions = [
+  "自動車", "バス", "トラック", "キャンピングカー",
+  "鉄道車両", "船舶", "航空機", "二輪車・自転車", "馬車", "その他の乗り物"
+];
+function renderVehicleTypeTags(selectedType = vehicleTypeOptions[0]) {
+  const container = document.getElementById("vehicleTypeTags");
+  container.innerHTML = "";
+  vehicleTypeOptions.forEach((type, index) => {
+    const label = document.createElement("label"); label.className = "tag";
+    const input = document.createElement("input");
+    input.type = "radio"; input.name = "vehicleType"; input.value = type;
+    input.checked = type === selectedType;
+    input.required = true;
+    input.id = `vehicleType-${index}`;
+    const span = document.createElement("span"); span.textContent = type;
+    label.append(input, span); container.appendChild(label);
+  });
+}
+renderVehicleTypeTags();
+function selectedVehicleType() {
+  return document.querySelector('#vehicleTypeTags input[name="vehicleType"]:checked')?.value || vehicleTypeOptions[0];
+}
+const vehicleSubtypeOptions = {
+  "自動車": ["軽自動車", "セダン", "SUV・四輪駆動車", "ミニバン", "バン", "リムジン", "スポーツカー", "オープンカー", "クラシックカー"],
+  "バス": ["路線バス", "高速バス", "観光バス", "連節バス", "コミュニティバス", "二階建てバス"],
+  "トラック": ["平ボディトラック", "アルミバン", "ダンプカー", "タンクローリー", "冷凍冷蔵車", "トレーラー"],
+  "キャンピングカー": ["キャブコン", "バンコン", "バスコン", "軽キャンパー", "キャンピングトレーラー"],
+  "鉄道車両": ["新幹線", "通勤形電車", "近郊形電車", "特急形電車", "寝台車", "観光列車", "路面電車", "地下鉄車両", "モノレール", "貨物列車"],
+  "船舶": ["フェリー", "クルーズ船", "遊覧船", "貨物船", "コンテナ船", "タンカー", "漁船", "ヨット", "小型ボート", "潜水艇"],
+  "航空機": ["旅客機", "ビジネスジェット", "小型プロペラ機", "貨物機", "ヘリコプター", "水上機", "飛行艇", "飛行船"],
+  "二輪車・自転車": ["オートバイ", "スクーター", "原動機付自転車", "ママチャリ", "クロスバイク", "マウンテンバイク", "ロードバイク", "折りたたみ自転車", "電動アシスト自転車"],
+  "馬車": ["箱型馬車", "幌馬車", "辻馬車", "荷馬車", "二輪馬車"],
+  "その他の乗り物": []
+};
+function renderVehicleSubtypeOptions(selected = "") {
+  const field = document.getElementById("vehicleSubtypeField");
+  const select = document.getElementById("vehicleSubtype");
+  const options = vehicleSubtypeOptions[selectedVehicleType()] || [];
+  select.innerHTML = "";
+  const blank = document.createElement("option");
+  blank.value = ""; blank.textContent = "指定なし";
+  select.appendChild(blank);
+  options.forEach(value => {
+    const option = document.createElement("option");
+    option.value = value; option.textContent = value;
+    select.appendChild(option);
+  });
+  select.value = options.includes(selected) ? selected : "";
+  field.hidden = document.getElementById("spaceCategory").value !== "vehicle" || selectedVehicleType() === "その他の乗り物";
+}
+const vehiclePurposeTags = {
+  "自動車": ["運転席", "助手席", "後部座席", "荷室"],
+  "バス": ["客室", "運転席", "乗降口", "荷物スペース"],
+  "トラック": ["運転席", "荷台", "荷室", "休憩スペース"],
+  "キャンピングカー": ["運転席", "居住スペース", "寝室", "キッチン", "収納"],
+  "鉄道車両": ["客車", "客室", "寝台車", "食堂車", "運転席", "デッキ", "連結部", "乗降口"],
+  "船舶": ["客室", "寝台", "食堂", "厨房", "ロビー", "甲板", "展望デッキ", "操舵室", "機関室", "車両甲板", "観測室"],
+  "航空機": ["客室", "エコノミークラス", "ビジネスクラス", "ファーストクラス", "コックピット", "操縦室", "ギャレー", "貨物室"],
+  "二輪車・自転車": ["運転席周辺", "荷物スペース", "車体全体"],
+  "馬車": ["御者席", "客室", "荷物スペース"],
+  "その他の乗り物": ["乗り物全体", "客室", "運転席・操縦席", "乗降口", "荷物スペース", "その他の空間"]
+};
+const vehicleOperationInstructions = {
+  "自動車": [
+    "車体の前方を進行方向として、運転席・助手席・後部座席を前後関係に沿って配置する。",
+    "運転者は運転席に前向きに座り、ハンドルとペダルを操作できる姿勢にする。乗員は各座席に自然に着席し、座席の向きと身体の向きを一致させる。走行中はシートベルトを着用する。",
+    "乗員を車外や車体の上、座席のない場所に不自然に配置しない。"
+  ].join("\n"),
+  "バス": [
+    "前方の運転席、乗降口、運賃箱、客室の座席、通路を、一般的なバスの構造と乗降方式に沿って配置する。",
+    "運転士は運転席に前向きに着席し、ハンドルと計器類を操作する。乗客は進行方向に向いた座席、車体側面に沿った横向き座席など、実際の座席形式に合わせて着席する。座席の向きと身体の向きを一致させる。",
+    "立席の乗客は通路や乗降口を塞がず、つり革や手すりをつかんで立つ。乗客を座席の上、通路の中央、運賃箱や設備の上に座らせない。",
+    "乗降口付近では乗車・降車の動線を確保し、運賃箱や降車ボタンを利用できる位置関係にする。"
+  ].join("\n"),
+  "トラック": [
+    "運転席・助手席と荷台・荷室を明確に区別し、運転席は車体前方に配置する。",
+    "運転者は運転席に前向きに着席し、ハンドルとペダルを操作できる姿勢にする。助手席の同乗者も座席の向きに合わせて着席する。",
+    "荷物や貨物は荷台・荷室に安定して積載し、運転席や乗員の座席、視界、操作空間を塞がない。人物を貨物のように荷台へ無造作に配置しない。"
+  ].join("\n"),
+  "キャンピングカー": [
+    "運転席・助手席と、後方の居住空間を区別する。走行に必要な運転空間と、停車中に使用する生活設備の位置関係を保つ。",
+    "走行中の乗員は走行用座席に前向きに着席し、シートベルトを着用する。ベッド、キッチン、テーブルなどの居住設備は、停車中に利用する空間として配置する。",
+    "調理中・就寝中などの生活動作を描く場合は、停車中の状態として表現し、運転操作と同時に行わせない。"
+  ].join("\n"),
+  "鉄道車両": [
+    "車両の進行方向、車端部、乗降扉、客室通路を明確にし、車両形式に合った座席配置を採用する。ロングシート、クロスシート、ボックスシートなどを混在させる場合も、実際の車両として成立する配置にする。",
+    "座席に座る乗客は座席の向きに合わせて着席する。進行方向と反対向きの座席も、実際にその形式の座席がある場合に限る。",
+    "立席の乗客は通路や扉前を塞がず、つり革や手すりを利用する。乗降扉付近には乗降のための空間を確保する。",
+    "運転士は運転台に配置し、乗客や乗務員を運転台・連結部・設備上など不適切な場所に配置しない。複数車両を描く場合は連結方向と車両間の接続を整合させる。"
+  ].join("\n"),
+  "船舶": [
+    "船体の前後・左右、甲板、客室、操舵室、乗降設備を船種と用途に合わせて構成する。船内の通路や階段、甲板への出入口を確保する。",
+    "操船者は操舵室または操船設備のある位置に配置する。乗客や乗員は客室・甲板・船室など、船の用途に応じた場所で過ごす。",
+    "座席やベンチがある場合はその向きに合わせて着席させる。甲板上の人物は手すりや安全設備を妨げず、航行中に不自然に船縁へ身を乗り出さない。",
+    "船種によって利用形態が異なるため、客船・漁船・貨物船・作業船などの具体的な用途を優先し、不要な客室や設備を追加しない。"
+  ].join("\n"),
+  "航空機": [
+    "操縦室、客室、通路、座席列、乗降口、ギャレー、貨物室を航空機の種類と用途に応じて区分する。",
+    "操縦士は操縦席に前向きに着席し、操縦装置を操作できる姿勢にする。客室の乗客は座席列に沿って前向きに着席し、座席と身体の向きを一致させる。",
+    "客室乗務員は通路やギャレーなど業務に適した場所に配置する。乗客や乗務員を通路上に座らせたり、座席列を横切る不自然な姿勢にしたりしない。",
+    "離着陸・飛行中など状態に応じた姿勢とし、飛行中の客室では乗客を座席に着席させ、必要に応じてシートベルトを着用させる。"
+  ].join("\n"),
+  "二輪車・自転車": [
+    "乗員は車体を跨いでサドルまたはシートに座り、両手でハンドルを握り、足をペダルまたはステップに置く。車体の進行方向と身体の向きを一致させる。",
+    "二輪車は車体の構造に応じて運転者と同乗者の位置を定め、自転車は通常の乗車人数と構造を守る。車輪、フレーム、ハンドル、サドル、ペダルの位置関係を崩さない。",
+    "乗車していない人物は、車体を支える、押して歩く、駐輪するなど状況に合った姿勢で配置する。車体に不可能な姿勢で人物を固定しない。"
+  ].join("\n"),
+  "馬車": [
+    "馬と車体を牽引具で自然につなぎ、馬の進行方向と車体の向きを一致させる。馬の頭数や配置は馬車の構造に合わせる。",
+    "御者は馬を制御できる御者席に座り、手綱を扱う。乗客は客室や客席に、荷物は荷物用の場所に配置する。",
+    "馬と車体の接続、車輪、車軸、牽引具の位置関係を保ち、馬が車体から独立していたり、人物が牽引具の上に座ったりする不自然な構成を避ける。"
+  ].join("\n"),
+  "その他の乗り物": [
+    "具体的な乗り物の構造と用途を読み取り、操縦・運転する位置、乗員・乗客の場所、乗降方法、進行方向を合理的に設定する。",
+    "人物の姿勢や設備の配置は、その乗り物で一般的に行われる利用方法に従う。構造や運用方法が特定できない場合は、具体的な指定を優先し、矛盾のない範囲で補完する。"
+  ].join("\n")
 };
 const areaTagSets = {
   residential: ["住居全体", "居間", "個室", "寝室", "台所", "浴室", "トイレ", "玄関", "書斎", "収納・納戸", "洗面・洗濯スペース", "ロフト", "屋根裏", "地下室", "庭", "中庭", "ベランダ・バルコニー"],
@@ -693,9 +845,9 @@ document.getElementById("clearInterior").addEventListener("click", () => renderS
 function updateShapeOptions() {
   const category = categorySelect.value;
   const scope = scopeSelect.value;
-  const wideScope = ["whole", "local", "wide"].includes(scope);
+  const wideScope = ["whole", "local", "wide", "vehicle-whole"].includes(scope);
   const showCurved = ["outdoor", "special"].includes(category) ||
-    (["residential", "facility"].includes(category) && wideScope);
+    (["residential", "facility", "vehicle"].includes(category) && wideScope);
   const select = document.getElementById("spaceShape");
   [...select.options].forEach(option => {
     if (["sphere", "dome", "floating"].includes(option.value)) {
@@ -710,8 +862,15 @@ function updateShapeOptions() {
 
 function renderCategory(category, selectedTags = [], settings = {}) {
   const config = categoryConfig[category] || categoryConfig.residential;
+  document.getElementById("vehicleTypeField").hidden = category !== "vehicle";
+  document.getElementById("vehicleSubtypeField").hidden = category !== "vehicle";
+  if (category === "vehicle") renderVehicleSubtypeOptions(document.getElementById("vehicleSubtype").value);
+  document.getElementById("scopeField").hidden = category === "vehicle" && !["鉄道車両", "船舶", "航空機", "その他の乗り物"].includes(selectedVehicleType());
   purposeTags.innerHTML = "";
-  config.tags.forEach(tagText => {
+  const activePurposeTags = category === "vehicle"
+    ? (vehiclePurposeTags[selectedVehicleType()] || [])
+    : config.tags;
+  activePurposeTags.forEach(tagText => {
     const label = document.createElement("label"); label.className = "tag";
     const input = document.createElement("input"); input.type = "checkbox"; input.value = tagText;
     input.checked = selectedTags.includes(tagText);
@@ -719,18 +878,22 @@ function renderCategory(category, selectedTags = [], settings = {}) {
     label.append(input, span); purposeTags.appendChild(label);
   });
   document.getElementById("purposeHint").textContent = config.hint;
+  document.querySelector("#purposeTags").closest(".field").hidden = category === "vehicle" && ["自動車", "バス", "トラック", "キャンピングカー", "二輪車・自転車", "馬車"].includes(selectedVehicleType());
   scopeSelect.innerHTML = "";
   config.scopes.forEach(([value, labelText]) => {
     const option = document.createElement("option"); option.value = value; option.textContent = labelText;
     scopeSelect.appendChild(option);
   });
+  if (category === "vehicle") scopeSelect.value = "vehicle-whole";
   document.getElementById("scopeHint").textContent = config.scopeHint;
   const advanced = document.getElementById("advancedSettings");
   const isAdvanced = category === "residential" || category === "facility";
   advanced.hidden = !isAdvanced;
-  document.getElementById("mobField").hidden = !["facility", "outdoor", "special"].includes(category);
-  if (!document.getElementById("mobField").hidden && settings.includeMobs !== undefined) document.getElementById("includeMobs").checked = !!settings.includeMobs;
-  else if (document.getElementById("mobField").hidden) document.getElementById("includeMobs").checked = false;
+  document.getElementById("mobField").hidden = !["facility", "outdoor", "special", "vehicle"].includes(category);
+  document.getElementById("mobHint").textContent = category === "vehicle"
+    ? "乗客や運転手、スタッフなどを乗り物の種類に応じて配置する。"
+    : "スタッフ、来客、通行人、周辺住民などを必要に応じて配置する。";
+  document.getElementById("includeMobs").checked = !document.getElementById("mobField").hidden && settings.includeMobs === true;
   if (isAdvanced) {
     document.getElementById("scaleSetting").innerHTML = "";
     config.scales.forEach(([value, label]) => {
@@ -746,8 +909,22 @@ function renderCategory(category, selectedTags = [], settings = {}) {
   }
 }
 
-count.addEventListener("change", () => { renderCharacters(); updateCountNote(); });
+count.addEventListener("change", () => {
+  const currentCharacters = [...characters.querySelectorAll(".character")].map(box => ({
+    name: box.querySelector(".charName").value,
+    profile: box.querySelector(".charProfile").value
+  }));
+  renderCharacters(currentCharacters);
+  updateCountNote();
+});
 categorySelect.addEventListener("change", () => { renderCategory(categorySelect.value); renderStyleSettings(categorySelect.value, { architecture: selectedStyleTag("architecture"), interior: selectedStyleTag("interior") }); updateDetailHint(categorySelect.value); updateShapeOptions(); });
+document.getElementById("vehicleTypeTags").addEventListener("change", () => {
+  renderCategory("vehicle", [], { includeMobs: document.getElementById("includeMobs").checked });
+  renderVehicleSubtypeOptions();
+});
+document.getElementById("vehicleSubtype").addEventListener("change", () => {
+  // The selected subtype is read directly when the prompt is generated.
+});
 scopeSelect.addEventListener("change", updateShapeOptions);
 document.getElementById("detailLevel").addEventListener("change", () => updateDetailHint(categorySelect.value));
 
@@ -765,13 +942,15 @@ function getData() {
     worldTags: checkedValues("worldTags"),
     world: document.getElementById("world").value,
     spaceCategory: category,
+    vehicleType: category === "vehicle" ? selectedVehicleType() : "",
+    vehicleSubtype: category === "vehicle" ? document.getElementById("vehicleSubtype").value : "",
     purposeTags: checkedValues("purposeTags"),
     purpose: document.getElementById("purpose").value,
     scope: scopeSelect.value,
     spaceShape: document.getElementById("spaceShape").value,
     detailLevel: document.getElementById("detailLevel").value,
     transparentBackground: document.getElementById("transparentBackground").checked,
-    includeMobs: ["facility","outdoor","special"].includes(category) && document.getElementById("includeMobs").checked,
+    includeMobs: ["facility","outdoor","special","vehicle"].includes(category) && document.getElementById("includeMobs").checked,
     styles: { architecture: selectedStyleTag("architecture"), interior: selectedStyleTag("interior") },
     advanced: ["residential","facility"].includes(category) ? {
       scale: document.getElementById("scaleSetting").value,
@@ -789,21 +968,38 @@ function makePrompt(d) {
     residential: "居住空間として設計する。間取り、生活動線、家具、収納、私物、生活痕跡を重視し、居住者の生活様式が伝わる住環境を構成する。",
     facility: "施設・店舗として設計する。業務設備、接客・作業スペース、バックヤード、什器、利用者やスタッフの動線を重視し、用途に即した機能的な空間を構成する。",
     outdoor: "街・屋外空間として設計する。道路や歩道、地面、建物の外観、街路設備、植栽、周囲の景観、屋外の人の流れを重視する。建物内部を主題にしない。",
-    special: "自然・特殊空間として設計する。地形、植生、地質、水域、自然光、気象、特殊な環境条件を重視する。"
+    special: "自然・特殊空間として設計する。地形、植生、地質、水域、自然光、気象、特殊な環境条件を重視する。",
+    vehicle: "乗り物に関連する空間として設計する。選択された空間の用途、設備、配置、乗員・乗客の動線を重視する。"
   }[d.spaceCategory];
   const structuralInstruction = {
     residential: "建物、家具、設備、生活用品を立体的に構成する。内部を描く場合は壁や屋根の一部を取り除いたカットアウェイ構造とする。",
     facility: "建物、什器、業務設備、備品を立体的に構成する。内部を描く場合は壁や屋根の一部を取り除き、各区画と動線が見えるカットアウェイ構造とする。",
     outdoor: "道路、歩道、地形、建物外観、街路設備、植栽などを立体的に構成する。屋外の場所として成立する地面と周辺景観を含める。",
-    special: "地形、岩盤、土壌、水域、植物、自然物、環境を構成する要素を立体的に配置する。環境の高低差や奥行きが分かる地形模型とする。"
+    special: "地形、岩盤、土壌、水域、植物、自然物、環境を構成する要素を立体的に配置する。環境の高低差や奥行きが分かる地形模型とする。",
+    vehicle: "乗り物本体を主役とした、独立した立体ミニチュアジオラマとして構成する。乗り物と必要最小限の地面・台座を一体の模型として表現する。周辺設備は台座上に収まる範囲に限定し、遠景や広大な風景として展開しない。背景は無地または簡素なスタジオ背景とし、空、雲、山並み、街並み、遠方の建物などを描かない。内部を描く場合は車体・船体・機体の一部を取り除いたカットアウェイ構造とし、選択した空間の構造と配置が分かるようにする。"
   }[d.spaceCategory];
   const scopeMap = {
     interior: "建物内部を中心に描写する。外観や周辺景観は必要最小限とし、内部の構造・家具・設備・動線が分かる構図にする。",
     whole: "建物全体と周辺環境を描写する。建物の外観、敷地、入口、庭や周辺景観を含め、内部も必要に応じて見せる。",
     local: "指定された場所全体と、その成立に必要な周辺環境を含めて描写する。地面・地形・周囲の要素を切り取った箱庭として表現する。",
-    wide: "指定された場所を中心に、地形や街並み・自然環境の広がりまで描写する。周辺との位置関係や環境の連続性が分かる構図にする。"
+    wide: "指定された場所を中心に、地形や街並み・自然環境の広がりまで描写する。周辺との位置関係や環境の連続性が分かる構図にする。",
+    "vehicle-space": "選択された区画を含む乗り物の一部分だけを残した、短く切り出された断面模型として描写する。乗り物の長手方向（鉄道車両・航空機では進行方向、船舶では船首から船尾へ向かう方向）に対して垂直な切断面を設け、乗り物そのものを前後に横断するように切断する。選択区画と対象キャラクターの周辺だけを残し、選択区画より前方・後方に続く車体・機体・船体は大胆に切り落として省略する。先頭ノーズ、機首、尾部、船首、船尾、運転台、コックピットなども、選択区画に含まれない限り残さない。側面の壁や屋根を取り除いて内部を見せるだけの構図では不十分であり、乗り物本体の全長を短く切り詰めた形にする。切断された前後の断面から内部構造が見えるようにし、選択区画の設備・配置・利用状況を十分な大きさで示す。胴体断面、車体側面、船体断面、窓、床、天井、台車や船体外板など、乗り物の種類を識別するために必要な構造だけを残す。乗り物全体の外形や全長を維持しない。",
+    "vehicle-whole": "乗り物全体と、用途を補助する最小限の周辺設備を描写する。周辺設備は乗り物と同じ縮尺で共通の小さな台座上に収める。道路、停留所、駅、港、空港などを描く場合も、乗り物の周囲に収まる小規模な構成とする。遠景、地平線、広域の風景、背景としての街並みや自然環境は描写しない。内部も必要に応じて見せる。"
   };
-  let scopeText = scopeMap[d.scope] || scopeMap.interior;
+  let scopeText = scopeMap[d.scope] || (d.spaceCategory === "vehicle" ? scopeMap["vehicle-whole"] : scopeMap.interior);
+  const isSleeperCar = d.spaceCategory === "vehicle" && d.vehicleType === "鉄道車両" && (d.vehicleSubtype === "寝台車" || d.purposeTags?.includes("寝台車"));
+  if (d.spaceCategory === "vehicle" && d.scope === "vehicle-space") {
+    const transverseCutByType = {
+      "鉄道車両": "鉄道車両では、線路方向・車両の進行方向に対して直角に車体を横断切断する。客室を選択した場合は対象座席の周辺と数列分の座席、通路、窓を含む短い車体区間だけを残し、先頭車のノーズや運転台を画面に残す必要はない。",
+      "航空機": "航空機では、機体の前後軸に対して直角に胴体を横断切断する。選択された客室・貨物室などを含む短い胴体区間だけを残し、機首・尾部・尾翼・コックピットは選択区画に含まれない限り省略する。翼を無理に残して機体全体を再現しない。胴体の円形または楕円形の断面と窓列を残し、航空機の内部だと分かるようにする。",
+      "船舶": "船舶では、船首から船尾へ向かう船体の長手方向に対して直角に船体を横断切断する。選択された船室・甲板区画などを含む短い船体部分だけを残し、船首・船尾を画面に残す必要はない。船体の断面、舷側、甲板、選択区画に必要な上下階だけを残し、船全体の長さを再現しない。"
+    };
+    if (transverseCutByType[d.vehicleType] && !isSleeperCar) scopeText += "\n\n" + transverseCutByType[d.vehicleType];
+    if (isSleeperCar) scopeText = "寝台区画を含む車両の一部分を、車両の長手方向に沿って奥行きが見える断面模型として描写する。車両の進行方向をカメラの手前から奥、または奥から手前へ向け、寝台区画の内部を正面から見渡せる構図とする。車両を幅方向に横断する一般的な断面にはせず、寝台の長軸と車両の進行方向を平行に保つ。廊下・通路・隣接区画は省略し、寝台区画の内部と車体外形が分かる範囲だけを残す。";
+  }
+  if (d.spaceCategory === "vehicle" && d.vehicleType === "その他の乗り物" && (d.purposeTags || []).includes("乗り物全体")) {
+    scopeText = scopeMap["vehicle-whole"];
+  }
   const advanced = d.advanced;
   let scaleText = "";
   let areasText = "";
@@ -841,7 +1037,44 @@ function makePrompt(d) {
       ? `内装テイスト：${interiorTag.label}（${interiorTag.prompt}）室内の仕上げ・家具・照明・装飾に反映する。`
       : ""
   ].filter(Boolean).join("\n");
-  const zoneInstruction = ["職業、仕事、趣味、特技に由来する設備や道具は、その活動に適した専用スペースへ配置する。", "寝室や居住スペースを、根拠なく作業場・工房・店舗・厨房などとして代用しない。", "複数の用途や活動がある場合は、必要に応じて空間を適切に区分し、それぞれに専用の設備と動線を設ける。", "各スペースは用途に合った広さと設備を持たせ、生活空間と作業空間の機能を混同しない。"].join("\n");
+  const zoneInstruction = d.spaceCategory === "vehicle"
+    ? ["乗り物の種類と選択された用途・空間に応じて、車体・船体・機体の基本構造と内部空間を合理的に構成する。", "運転・操縦用、乗員用、乗客用、貨物用などの設備や空間は、乗り物の用途に応じて適切に配置する。", "座席、窓、扉、通路、乗降口、収納、操作設備などは、乗り物の種類と選択された空間に合わせて設計する。", "車輪、台車、翼、プロペラ、船体などの主要構造要素は、乗り物として認識できる自然で合理的な位置に配置する。細かな機構の精密な再現は求めず、選択された用途・空間の構成と視認性を優先する。不自然な位置への部品の追加や、乗り物としての成立を損なう構造の改変は避ける。"].join("\n")
+    : ["職業、仕事、趣味、特技に由来する設備や道具は、その活動に適した専用スペースへ配置する。", "寝室や居住スペースを、根拠なく作業場・工房・店舗・厨房などとして代用しない。", "複数の用途や活動がある場合は、必要に応じて空間を適切に区分し、それぞれに専用の設備と動線を設ける。", "各スペースは用途に合った広さと設備を持たせ、生活空間と作業空間の機能を混同しない。"].join("\n");
+  const vehicleOperationInstruction = d.spaceCategory === "vehicle"
+    ? (isSleeperCar
+        ? [
+            "寝台車の実際の構造と利用方法に即して、寝台区画と人物の配置を設計する。寝台区画を主題とし、一般客室の座席配置や乗客用通路の再現を前提にしない。",
+            "キャラクターは寝台に腰掛ける、横になる、寝具や荷物を扱うなど、寝台区画で自然に行う動作をとる。寝台の上に立つ、設備に身体をめり込ませるなど、不自然な姿勢を避ける。",
+            "寝台、寝具、収納、照明などを実際の寝台区画として成立する位置に配置し、車両の進行方向と寝台の向きを整合させる。"
+          ].join("\n")
+        : [
+            "乗り物の実際の運行・操縦・乗降・利用方法に即して、構造と人物の配置を設計する。単に空間を埋めるための自由な配置よりも、乗り物として成立する運用形態を優先する。",
+            "進行方向、前後左右、乗降口、座席の向き、通路、操縦・運転位置を整合させる。人物は利用可能な座席・立席・作業場所に配置し、座席の向きと身体の向きを一致させる。",
+            "着席する人物は座面に自然に腰掛け、足を床または足置きに置く。立っている人物は必要に応じて手すりなどを利用する。座席の上に立つ、座席を跨ぐ、設備や通路上に座る、身体を不自然にねじるなど、通常の利用方法に反する姿勢を避ける。",
+            "運転士・操縦士・御者・乗務員・乗客・貨物などの役割と配置場所を区別する。乗り物の運用状態（走行中、停車中、航行中、飛行中、乗降中、整備中など）に応じて可能な動作を選ぶ。",
+            vehicleOperationInstructions[d.vehicleType] || vehicleOperationInstructions["その他の乗り物"]
+          ].join("\n"))
+    : "";
+
+  const vehicleSubtypeInstruction = d.spaceCategory === "vehicle"
+    ? [
+        isSleeperCar
+          ? "寝台車では、車両の長手方向をカメラの奥行き方向に一致させ、車両の進行方向がカメラの手前から奥、または奥から手前へ向く構図とする。寝台の長軸も車両の進行方向と平行にし、枕側と足側が車両の前後方向に並ぶよう配置する。車両の幅方向へ寝台を横向きに配置しない。寝台区画を中心に車体を構成し、廊下・通路・隣接区画・廊下側のドアは原則として描写しない。窓は車両外側に面する長手方向の側壁に配置し、車両の端面や模型の切断面に窓やドアを設けない。車体の外壁と屋根は寝台区画の外形が分かる範囲で残し、内部の寝台、寝具、収納、照明を見せる。"
+          : "",
+        d.vehicleType === "鉄道車両" && d.purposeTags?.includes("運転席")
+          ? "運転台は車両の進行方向に正対する位置に設け、運転士は前方の線路を確認できる向きで着席する。運転台の向きと車両の進行方向を一致させる。"
+          : "",
+        d.vehicleType === "鉄道車両" && !isSleeperCar && (d.purposeTags?.includes("客室") || d.purposeTags?.includes("客車"))
+          ? "客室を描く場合は車両の前後方向と車体形状を保ち、座席・通路・窓を一貫した車内構造として配置する。先頭車では先頭形状と客室を隣接する一体の車両構造として扱い、中間車では先頭ノーズを設けない。運転台は選択されていない限り、客室内部へ無理に描き込まない。"
+          : "",
+        d.vehicleType === "航空機" && (d.purposeTags?.includes("客室") || d.purposeTags?.some(x => ["エコノミークラス", "ビジネスクラス", "ファーストクラス"].includes(x)))
+          ? "客室を描く場合は、胴体の前後方向、窓列、座席列、中央通路を一貫させる。コックピットは客室と明確に区分し、選択されていない場合は客室内部へ操縦席や計器盤を混在させない。機首の外形を強調しすぎて客室の構造を崩さない。"
+          : "",
+        d.vehicleType === "航空機" && (d.purposeTags?.includes("コックピット") || d.purposeTags?.includes("操縦室"))
+          ? "操縦室では操縦席、計器盤、前方窓を中心に構成し、操縦士は機体の進行方向に正対して着席する。客室の座席列やギャレーを操縦室内へ混在させない。"
+          : ""
+      ].filter(Boolean).join("\n")
+    : "";
   const characterPlacement = d.count === 0
     ? "対象キャラクターは配置しない。空間・建築・設備・地形・背景そのものを主題として描写する。"
     : d.count === 1
@@ -878,12 +1111,16 @@ function makePrompt(d) {
 箱庭本体の外周に沿って切り抜き、周囲はアルファチャンネルによる完全な透明領域とする。黒・白などの単色背景や、市松模様・チェッカー模様で透明領域を代用しない。透明な背景を持つPNG画像として出力する。`
     : "";
   const mobInstruction = d.includeMobs
-    ? (d.count === 0
-        ? "対象キャラクターは存在しない。空間の用途に応じたスタッフ、利用者、来客、通行人、住民などのモブを必要な範囲で配置する。モブは2〜3頭身程度のSDキャラクターとして、箱庭の縮尺に合わせたミニチュアフィギュア状に描写する。空間内で設備を操作する、作業する、資料を探す、移動するなど、用途に即した自然な動作をさせる。モブは空間の自然な利用状況を補助し、特定の主役として目立たせない。"
-        : "\n対象キャラクター以外に、空間の用途に応じたスタッフ、来客、通行人、住民などのモブを必要な範囲で配置する。モブは対象キャラクターより目立たせず、空間の自然な利用状況を補助する。")
+    ? (d.spaceCategory === "vehicle"
+        ? (d.count === 0
+            ? "対象キャラクターは存在しない。乗客や運転手、スタッフなどを乗り物の種類に応じて必要な範囲で配置する。モブは2〜3頭身程度のSDキャラクターとして、箱庭の縮尺に合わせたミニチュアフィギュア状に描写する。乗客は座席に座る、乗降する、移動するなど、運転手やスタッフは運転・操縦や業務を行うなど、乗り物の用途に即した自然な動作をさせる。モブは乗り物の自然な利用状況を補助し、特定の主役として目立たせない。"
+            : "\n対象キャラクター以外に、乗客や運転手、スタッフなどを乗り物の種類に応じて必要な範囲で配置する。モブは対象キャラクターより目立たせず、乗り物の自然な利用状況を補助する。")
+        : (d.count === 0
+            ? "対象キャラクターは存在しない。空間の用途に応じたスタッフ、利用者、来客、通行人、住民などのモブを必要な範囲で配置する。モブは2〜3頭身程度のSDキャラクターとして、箱庭の縮尺に合わせたミニチュアフィギュア状に描写する。空間内で設備を操作する、作業する、資料を探す、移動するなど、用途に即した自然な動作をさせる。モブは空間の自然な利用状況を補助し、特定の主役として目立たせない。"
+            : "\\n対象キャラクター以外に、空間の用途に応じたスタッフ、来客、通行人、住民などのモブを必要な範囲で配置する。モブは対象キャラクターより目立たせず、空間の自然な利用状況を補助する。"))
     : (d.count === 0
-        ? "\n人物・人型キャラクター・モブを一切配置しない。人物のいない空間のみを描写する。"
-        : "\n入力された対象キャラクターを中心に描写し、追加の人物は配置しない。");
+        ? "\\n人物・人型キャラクター・モブを一切配置しない。人物のいない空間のみを描写する。"
+        : "\\n入力された対象キャラクターを中心に描写し、追加の人物は配置しない。");
   return `# ${d.count === 0 ? "立体箱庭生成プロンプト" : "キャラクター関連空間・立体箱庭生成プロンプト"}
 
 ${d.count === 0
@@ -911,7 +1148,8 @@ ${people}
 現代日本風の設備を無条件に配置しない。ファンタジーやSFの場合も、設定に沿って合理的に構成する。
 
 ## 今回作成するもの
-空間カテゴリ：${({residential:"居住空間",facility:"施設・店舗",outdoor:"街・屋外空間",special:"自然・特殊空間"})[d.spaceCategory]}
+空間カテゴリ：${({residential:"居住空間",facility:"施設・店舗",outdoor:"街・屋外空間",special:"自然・特殊空間",vehicle:"乗り物"})[d.spaceCategory] || "未指定"}
+${d.spaceCategory === "vehicle" ? `乗り物の種類：${vehicleTypeOptions.includes(d.vehicleType) ? d.vehicleType : "未指定"}${d.vehicleSubtype ? `（${d.vehicleSubtype}）` : ""}` : ""}
 用途・種類：${d.purposeTags.join("、") || "指定なし"}
 具体的な指定：${d.purpose.trim() || (d.count === 0 ? "世界観設定と空間カテゴリから適切に判断する" : "キャラクター設定と空間カテゴリから適切に判断する")}${scaleText}${areasText}${levelText}
 
@@ -923,17 +1161,23 @@ ${styleInstructions ? `${styleInstructions}\n\n` : ""}指定された用途を�
 ${zoneInstruction}
 ${d.count > 0 ? "キャラクターの身体的特徴や種族特性に必要な設備は、無理のない位置と構造で設ける。" : ""}
 
-## 描写範囲
+${d.spaceCategory === "vehicle" ? `## 乗り物の周辺環境・背景制約
+具体的な指定に停留所周辺、道路、港、空港、時間帯、天候、雰囲気などが含まれていても、それらを独立した風景や遠景として描かない。必要な周辺設備は乗り物と同じ縮尺で、共通の小さな台座の上に収まる範囲だけ配置する。時間帯・天候・雰囲気は模型全体の照明、色調、素材の濡れ表現などにのみ反映し、空、雲、太陽、山並み、街並み、遠方の建物や樹木を追加する理由にしない。背景は無地または簡素なスタジオ背景とする。
+
+## 乗り物の運用・利用形態
+${vehicleOperationInstruction}
+${vehicleSubtypeInstruction}
+
+` : ""}## 描写範囲
 ${scopeText}
 
 ${shapeInstruction ? `${shapeInstruction}\n\n` : ""}## ${d.count === 0 ? "人物の配置" : "キャラクターの配置"}
 ${characterPlacement}
-${d.count > 0 ? "添付された参考画像をもとに、髪型、髪色、目の色、体格、種族的特徴、服装などの識別要素を維持する。\nキャラクターは箱庭の縮尺に合わせたミニチュアフィギュアとし、空間の用途に沿った自然な日常動作をしている様子を描く。" : ""}
+${d.count > 0 ? `添付された参考画像をもとに、髪型、髪色、目の色、体格、種族的特徴、服装などの識別要素を維持する。\nキャラクターは箱庭の縮尺に合わせたミニチュアフィギュアとし、${d.spaceCategory === "vehicle" ? "乗り物や選択された空間の用途に沿った自然な動作をしている様子を描く。配置場所や動作は自然な解釈に任せるが、「具体的な指定」に明示された場合はその指示を優先する。" : "空間の用途に沿った自然な日常動作をしている様子を描く。"}` : ""}
 ${d.count > 1 ? "各キャラクターの個性と関係性を反映し、個人領域と共有領域を適切に設計する。主要キャラクターの視認性を優先し、全員が同じ空間に自然に存在するよう配置する。" : ""}${mobInstruction}
 
 ${transparencyInstruction ? `${transparencyInstruction}\n\n` : ""}## 描画スタイル
-${d.count > 0 ? "キャラクターと背景の描画密度、デフォルメの度合いを統一する。\n" : ""}背景も写実的な建築パースではなく、同じ世界に存在するミニチュア模型として表現する。
-空間を構成する建築物、自然物、設備、家具などは、用途や形状が分かるよう整理して描写する。
+${d.count > 0 ? "キャラクターと背景の描画密度、デフォルメの度合いを統一する。\n" : ""}${d.spaceCategory === "vehicle" ? "背景も写実的な乗り物の製品写真や設計図ではなく、同じ世界に存在するミニチュア模型として表現する。\n乗り物の外形、選択された空間、設備、備品、必要な周辺環境は、用途や形状が分かるよう整理して描写する。" : "背景も写実的な建築パースではなく、同じ世界に存在するミニチュア模型として表現する。\n空間を構成する建築物、自然物、設備、家具などは、用途や形状が分かるよう整理して描写する。"}
 縮尺を統一し、空間構造とその使い方が直感的に理解できるようにする。
 
 ## 品質・禁止事項
@@ -943,7 +1187,7 @@ ${d.count > 0 ? "キャラクターを空間外の立ち絵にしない。\n" : 
 
 ## 最終出力
 ${d.count === 0 ? "世界観が自然に反映された、完成度の高い立体箱庭のビジュアルを一枚生成する。" : "キャラクターの個性と世界観が自然に反映された、完成度の高い立体箱庭のビジュアルを一枚生成する。"}
-建築模型としての分かりやすさと、ミニチュアジオラマとしての魅力を両立させる。`;
+${d.spaceCategory === "vehicle" ? "乗り物としての構造の分かりやすさと、ミニチュアジオラマとしての魅力を両立させる。" : "建築模型としての分かりやすさと、ミニチュアジオラマとしての魅力を両立させる。"}`;
 }
 
 function generatePromptAndShow() {
@@ -953,6 +1197,37 @@ function generatePromptAndShow() {
 }
 document.getElementById("generate").addEventListener("click", generatePromptAndShow);
 document.getElementById("generateFixed").addEventListener("click", generatePromptAndShow);
+document.getElementById("resetAll").addEventListener("click", () => {
+  const confirmed = window.confirm("入力中の設定と生成済みプロンプトをすべて初期状態に戻します。保存済みのJSONバックアップファイルは削除されません。実行しますか？");
+  if (!confirmed) return;
+
+  count.value = "1";
+  renderCharacters();
+  document.querySelectorAll("#worldTags input[type=checkbox]").forEach(input => input.checked = false);
+  document.getElementById("world").value = "";
+
+  categorySelect.value = "residential";
+  renderVehicleTypeTags(vehicleTypeOptions[0]);
+  renderVehicleSubtypeOptions("");
+  renderCategory("residential");
+  document.getElementById("purpose").value = "";
+  renderStyleSettings("residential");
+
+  document.getElementById("spaceShape").value = "auto";
+  document.getElementById("detailLevel").value = "standard";
+  document.getElementById("transparentBackground").checked = false;
+  document.getElementById("output").value = "";
+  document.getElementById("jsonFile").value = "";
+  document.getElementById("advancedSettings").open = false;
+  document.getElementById("styleSettings").open = false;
+  document.querySelector(".usage-details").open = false;
+
+  updateDetailHint("residential");
+  updateShapeOptions();
+  updateCountNote();
+  document.getElementById("message").textContent = "入力内容を初期状態に戻しました。";
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
 document.getElementById("copy").addEventListener("click", async () => {
   const out = document.getElementById("output");
   if (!out.value) return alert("先にプロンプトを生成してください。");
@@ -983,6 +1258,8 @@ document.getElementById("jsonFile").addEventListener("change", async e => {
     const validCategories = Object.keys(categoryConfig);
     const category = validCategories.includes(d.spaceCategory) ? d.spaceCategory : "residential";
     categorySelect.value = category;
+    renderVehicleTypeTags(vehicleTypeOptions.includes(d.vehicleType) ? d.vehicleType : vehicleTypeOptions[0]);
+    renderVehicleSubtypeOptions(typeof d.vehicleSubtype === "string" ? d.vehicleSubtype : "");
     renderCategory(category, Array.isArray(d.purposeTags) ? d.purposeTags : [], { includeMobs: d.includeMobs, areas: Array.isArray(d.advanced?.areas) ? d.advanced.areas : [], scale: d.advanced?.scale, livingLevel: d.advanced?.livingLevel });
     renderStyleSettings(category, { architecture: d.styles?.architecture || "", interior: d.styles?.interior || "" });
     document.getElementById("purpose").value = typeof d.purpose === "string" ? d.purpose : "";
@@ -1007,6 +1284,7 @@ document.getElementById("jsonFile").addEventListener("change", async e => {
 
 renderCharacters();
 renderCategory(categorySelect.value);
+renderVehicleSubtypeOptions();
 renderStyleSettings(categorySelect.value);
 updateDetailHint(categorySelect.value);
 updateShapeOptions();
